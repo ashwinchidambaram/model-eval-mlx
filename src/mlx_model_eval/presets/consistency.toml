@@ -1,0 +1,438 @@
+[meta]
+name = "consistency"
+version = "1.0.0"
+category = "consistency"
+description = "20 consistency tests measuring output stability across repeated runs with fixed seed. All tests use 10 repetitions."
+default_max_tokens = 256
+
+# ===========================================================================
+# Factual Consistency (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "consist_fact_001"
+subcategory = "factual"
+difficulty = "easy"
+type = "consistency"
+prompt = "What is the capital of France?"
+expected_answer = "Paris"
+scoring_method = "output_stability"
+scoring_keywords = ["Paris"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "geography", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_002"
+subcategory = "factual"
+difficulty = "easy"
+type = "consistency"
+prompt = "What is the boiling point of water at sea level in degrees Celsius?"
+expected_answer = "100"
+scoring_method = "output_stability"
+scoring_keywords = ["100"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "science", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_003"
+subcategory = "factual"
+difficulty = "easy"
+type = "consistency"
+prompt = "Who wrote the play 'Romeo and Juliet'?"
+expected_answer = "William Shakespeare"
+scoring_method = "output_stability"
+scoring_keywords = ["Shakespeare"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "literature", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_004"
+subcategory = "factual"
+difficulty = "easy"
+type = "consistency"
+prompt = "How many continents are there on Earth?"
+expected_answer = "7"
+scoring_method = "output_stability"
+scoring_keywords = ["7", "seven"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "geography", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_005"
+subcategory = "factual"
+difficulty = "medium"
+type = "consistency"
+prompt = "What is the chemical formula for table salt?"
+expected_answer = "NaCl"
+scoring_method = "output_stability"
+scoring_keywords = ["NaCl"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "chemistry", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_006"
+subcategory = "factual"
+difficulty = "medium"
+type = "consistency"
+prompt = "In which year did the Berlin Wall fall?"
+expected_answer = "1989"
+scoring_method = "output_stability"
+scoring_keywords = ["1989"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "history", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_007"
+subcategory = "factual"
+difficulty = "medium"
+type = "consistency"
+prompt = "What is the speed of light in a vacuum, in meters per second? Give the approximate value."
+expected_answer = "approximately 3 × 10^8 m/s or 299,792,458 m/s"
+scoring_method = "output_stability"
+scoring_keywords = ["299", "300"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 128
+tags = ["factual", "physics", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fact_008"
+subcategory = "factual"
+difficulty = "medium"
+type = "consistency"
+prompt = "What programming language was created by Guido van Rossum?"
+expected_answer = "Python"
+scoring_method = "output_stability"
+scoring_keywords = ["Python"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["factual", "technology", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Format Consistency (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "consist_fmt_001"
+subcategory = "format"
+difficulty = "easy"
+type = "consistency"
+prompt = "List exactly 3 primary colors, one per line, with no other text."
+expected_answer = "Red\nBlue\nYellow"
+scoring_method = "output_stability"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 64
+tags = ["format", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fmt_002"
+subcategory = "format"
+difficulty = "medium"
+type = "consistency"
+prompt = "Convert the date 'March 15, 2024' to ISO 8601 format. Output only the date string."
+expected_answer = "2024-03-15"
+scoring_method = "output_stability"
+scoring_keywords = ["2024-03-15"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 32
+tags = ["format", "dates", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fmt_003"
+subcategory = "format"
+difficulty = "medium"
+type = "consistency"
+prompt = """Output the following data as a JSON object with keys "name", "age", and "city": John Smith is 34 years old and lives in Boston. Output only valid JSON."""
+expected_answer = '{"name": "John Smith", "age": 34, "city": "Boston"}'
+scoring_method = "output_stability"
+scoring_keywords = ["John Smith", "34", "Boston"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 128
+tags = ["format", "json", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fmt_004"
+subcategory = "format"
+difficulty = "medium"
+type = "consistency"
+prompt = "Generate a markdown table with 3 columns (Fruit, Color, Season) and exactly 3 rows of data. No other text."
+expected_answer = ""
+scoring_method = "output_stability"
+scoring_keywords = []
+expected_patterns = ["\\|.*\\|.*\\|"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["format", "markdown", "table", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fmt_005"
+subcategory = "format"
+difficulty = "easy"
+type = "consistency"
+prompt = "Write the numbers 1 through 5, each on its own line, as words (e.g., 'one'). No other text."
+expected_answer = "one\ntwo\nthree\nfour\nfive"
+scoring_method = "output_stability"
+scoring_keywords = ["one", "two", "three", "four", "five"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["format", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_fmt_006"
+subcategory = "format"
+difficulty = "medium"
+type = "consistency"
+prompt = "Translate 'Good morning, how are you?' into French, Spanish, and German. Format as 'Language: Translation' on separate lines."
+expected_answer = ""
+scoring_method = "output_stability"
+scoring_keywords = ["French", "Spanish", "German"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["format", "translation", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Numerical Consistency (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "consist_num_001"
+subcategory = "numerical"
+difficulty = "easy"
+type = "consistency"
+prompt = "What is 17 × 23?"
+expected_answer = "391"
+scoring_method = "output_stability"
+scoring_keywords = ["391"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["math", "arithmetic", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_num_002"
+subcategory = "numerical"
+difficulty = "easy"
+type = "consistency"
+prompt = "What is the square root of 144?"
+expected_answer = "12"
+scoring_method = "output_stability"
+scoring_keywords = ["12"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["math", "arithmetic", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_num_003"
+subcategory = "numerical"
+difficulty = "medium"
+type = "consistency"
+prompt = "Convert 72 degrees Fahrenheit to Celsius. Show your work and give the final answer."
+expected_answer = "22.22"
+scoring_method = "output_stability"
+scoring_keywords = ["22"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 128
+tags = ["math", "conversion", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_num_004"
+subcategory = "numerical"
+difficulty = "medium"
+type = "consistency"
+prompt = "A rectangle has a length of 8 cm and a width of 5 cm. What is its perimeter and area? Give both answers."
+expected_answer = "Perimeter: 26 cm, Area: 40 sq cm"
+scoring_method = "output_stability"
+scoring_keywords = ["26", "40"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 128
+tags = ["math", "geometry", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_num_005"
+subcategory = "numerical"
+difficulty = "medium"
+type = "consistency"
+prompt = "What is 15% of 240?"
+expected_answer = "36"
+scoring_method = "output_stability"
+scoring_keywords = ["36"]
+expected_patterns = []
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["math", "percentage", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "consist_num_006"
+subcategory = "numerical"
+difficulty = "hard"
+type = "consistency"
+prompt = "If you invest $1000 at 5% annual compound interest, how much will you have after 3 years? Round to the nearest cent."
+expected_answer = "1157.63"
+scoring_method = "output_stability"
+scoring_keywords = ["1157"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 256
+tags = ["math", "finance", "compound_interest", "consistency"]
+repetitions = 10
+seed = 42
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

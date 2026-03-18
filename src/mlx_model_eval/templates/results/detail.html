@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Run #{{ run_id }} - Results - Ollama Model Eval{% endblock %}
+
+{% block extra_css %}
+<style>
+    .run-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .run-header-info h2 { margin-bottom: 0.25rem; }
+    .run-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        font-size: 0.85rem;
+        color: var(--ck-warm-gray);
+    }
+    .run-meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .run-actions {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .run-actions a,
+    .run-actions button {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.7rem;
+    }
+
+    .export-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+    .export-dropdown-content {
+        display: none;
+        position: absolute;
+        right: 0;
+        background: #FFFFFF;
+        border: 1px solid var(--ck-warm-sand);
+        border-radius: 0.5rem;
+        min-width: 160px;
+        box-shadow: 0 4px 12px rgba(44,44,44,0.08);
+        z-index: 20;
+    }
+    .export-dropdown-content.open { display: block; }
+    .export-dropdown-content a {
+        display: block;
+        padding: 0.5rem 0.75rem;
+        text-decoration: none;
+        font-size: 0.85rem;
+        color: var(--ck-charcoal);
+    }
+    .export-dropdown-content a:hover {
+        background: var(--ck-cream);
+    }
+
+    /* Section panels */
+    .result-section {
+        margin-bottom: 1rem;
+    }
+    .result-section > article {
+        margin-bottom: 0;
+    }
+
+    #scorecard-panel,
+    #recommendations-panel {
+        min-height: 80px;
+    }
+
+    /* Details/disclosure pattern */
+    .lazy-details {
+        margin-bottom: 1rem;
+    }
+    .lazy-details summary {
+        cursor: pointer;
+        padding: 0.75rem 1rem;
+        background: #FFFFFF;
+        border: 1px solid var(--ck-warm-sand);
+        border-radius: 0.75rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        user-select: none;
+        color: var(--ck-charcoal);
+        transition: background 150ms ease;
+    }
+    .lazy-details summary:hover {
+        background: var(--ck-cream);
+    }
+    .lazy-details summary::-webkit-details-marker { display: none; }
+    .lazy-details summary::before {
+        content: "\25B6";
+        font-size: 0.7rem;
+        color: var(--ck-primary);
+        transition: transform 0.2s ease;
+    }
+    .lazy-details[open] summary::before {
+        transform: rotate(90deg);
+    }
+    .lazy-details summary:focus-visible {
+        outline: 3px solid var(--ck-primary);
+        outline-offset: 2px;
+    }
+    .lazy-details .details-content {
+        padding: 1rem;
+        border: 1px solid var(--ck-warm-sand);
+        border-top: none;
+        border-radius: 0 0 0.75rem 0.75rem;
+        background: #FFFFFF;
+    }
+
+    .loading-indicator {
+        text-align: center;
+        padding: 2rem;
+        color: var(--ck-warm-gray);
+    }
+
+    @media (max-width: 768px) {
+        .run-header { flex-direction: column; }
+        .run-actions { flex-wrap: wrap; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Run header -->
+<div class="run-header">
+    <div class="run-header-info">
+        <h2>
+            <a href="/results" style="text-decoration: none; color: var(--ck-warm-gray);">&larr;</a>
+            Run #{{ run_id }}: {{ run.model }}
+        </h2>
+        <div class="run-meta">
+            <span class="run-meta-item">
+                <strong>Suite:</strong> {{ run.suite or "standard" }}
+            </span>
+            <span class="run-meta-item">
+                <strong>Status:</strong>
+                {% set safe_status = run.status if run.status in ['completed','running','pending','cancelled','interrupted','imported','failed'] else 'pending' %}
+                <span class="status-badge status-{{ safe_status }}">{{ run.status }}</span>
+            </span>
+            {% if run.created_at %}
+            <span class="run-meta-item">
+                <strong>Date:</strong>
+                <time datetime="{{ run.created_at }}">{{ run.created_at[:19] }}</time>
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="run-actions" role="toolbar" aria-label="Run actions">
+        <div class="export-dropdown">
+            <button class="outline" onclick="toggleExportMenu()" aria-expanded="false" aria-haspopup="true" id="export-toggle">
+                Export
+            </button>
+            <div class="export-dropdown-content" id="export-menu" role="menu">
+                <a href="/api/results/{{ run_id }}/export" role="menuitem" aria-label="Export as JSON">JSON</a>
+                <a href="/api/results/{{ run_id }}/export/csv" role="menuitem" aria-label="Export as CSV">CSV</a>
+                <a href="/api/results/{{ run_id }}/export/markdown" role="menuitem" aria-label="Export as Markdown">Markdown</a>
+            </div>
+        </div>
+        <button class="outline" style="color:var(--ck-error);border-color:var(--ck-error);" onclick="deleteThisRun()" aria-label="Delete this run">Delete</button>
+    </div>
+</div>
+
+<!-- Scorecard (always visible) -->
+<section class="result-section" id="scorecard-section" aria-label="Scorecard">
+    <div
+        id="scorecard-panel"
+        hx-get="/api/results/{{ run_id }}/scorecard"
+        hx-trigger="load"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading scorecard...</p>
+        </div>
+    </div>
+</section>
+
+<!-- Recommendations (always visible) -->
+<section class="result-section" id="recommendations-section" aria-label="Recommendations">
+    <div
+        id="recommendations-panel"
+        hx-get="/api/results/{{ run_id }}/recommendations"
+        hx-trigger="load"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading recommendations...</p>
+        </div>
+    </div>
+</section>
+
+<!-- Category Breakdown (lazy-loaded) -->
+<details class="lazy-details" id="categories-details">
+    <summary>Category Breakdown</summary>
+    <div
+        class="details-content"
+        id="categories-panel"
+        hx-get="/api/results/{{ run_id }}/categories"
+        hx-trigger="toggle from:#categories-details once"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading category breakdown...</p>
+        </div>
+    </div>
+</details>
+
+<!-- Raw Metrics (lazy-loaded) -->
+<details class="lazy-details" id="metrics-details">
+    <summary>Performance Metrics</summary>
+    <div
+        class="details-content"
+        id="metrics-panel"
+        hx-get="/api/results/{{ run_id }}/metrics"
+        hx-trigger="toggle from:#metrics-details once"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading metrics...</p>
+        </div>
+    </div>
+</details>
+
+<!-- Per-Prompt Results (lazy-loaded) -->
+<details class="lazy-details" id="prompts-details">
+    <summary>Per-Prompt Results</summary>
+    <div
+        class="details-content"
+        id="prompts-panel"
+        hx-get="/api/results/{{ run_id }}/prompts?page=1&per_page=20&category=all"
+        hx-trigger="toggle from:#prompts-details once"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading per-prompt results...</p>
+        </div>
+    </div>
+</details>
+
+<!-- Charts (lazy-loaded) -->
+<details class="lazy-details" id="charts-details">
+    <summary>Charts &amp; Visualizations</summary>
+    <div
+        class="details-content"
+        id="charts-panel"
+        hx-get="/api/results/{{ run_id }}/charts"
+        hx-trigger="toggle from:#charts-details once"
+        hx-swap="innerHTML"
+    >
+        <div class="loading-indicator" aria-busy="true">
+            <p>Loading charts...</p>
+        </div>
+    </div>
+</details>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    "use strict";
+
+    window.toggleExportMenu = function() {
+        var menu = document.getElementById("export-menu");
+        var toggle = document.getElementById("export-toggle");
+        var isOpen = menu.classList.contains("open");
+        menu.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", String(!isOpen));
+    };
+
+    document.addEventListener("click", function(e) {
+        var dropdown = document.querySelector(".export-dropdown");
+        if (dropdown && !dropdown.contains(e.target)) {
+            document.getElementById("export-menu").classList.remove("open");
+            document.getElementById("export-toggle").setAttribute("aria-expanded", "false");
+        }
+    });
+
+    window.deleteThisRun = function() {
+        if (!confirm("Delete run #{{ run_id }}? This cannot be undone.")) return;
+        fetch("/api/results/{{ run_id }}", {method: "DELETE"}).then(function(resp) {
+            if (!resp.ok) throw new Error("Delete failed");
+            window.location.href = "/results";
+        }).catch(function(e) {
+            alert("Failed to delete run: " + e.message);
+        });
+    };
+
+    document.querySelectorAll(".lazy-details summary").forEach(function(summary) {
+        summary.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                summary.click();
+            }
+        });
+        summary.setAttribute("tabindex", "0");
+        summary.setAttribute("role", "button");
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Hardware - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<h2>Hardware Information</h2>
+
+<div id="hw-detail"
+     hx-get="/api/hardware"
+     hx-trigger="load"
+     hx-swap="outerHTML">
+    <span aria-busy="true">Detecting hardware...</span>
+</div>
+
+<hr style="border-color:var(--ck-cream);">
+
+<!-- Model Compatibility Checker -->
+<article>
+    <header><h4>Model Compatibility Checker</h4></header>
+    <p style="color:var(--ck-slate);font-size:0.875rem;">Enter a locally available model name to check if it can run comfortably on your hardware.</p>
+    <form id="compat-form">
+        <div class="grid">
+            <label>
+                Model Name
+                <input type="text" id="compat-model-input"
+                       placeholder="e.g. llama3.2:3b" required>
+            </label>
+            <div>
+                <label>&nbsp;</label>
+                <button type="submit" id="btn-compat-check">Check</button>
+            </div>
+        </div>
+    </form>
+    <div id="compat-spinner" style="display:none;" aria-busy="true">Checking compatibility...</div>
+    <div id="compat-result"></div>
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function formatBytes(bytes) {
+    if (!bytes || bytes === 0) return "0 B";
+    var k = 1024;
+    var sizes = ["B", "KB", "MB", "GB", "TB"];
+    var i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+function createEl(tag, attrs, textContent) {
+    var el = document.createElement(tag);
+    if (attrs) {
+        for (var key in attrs) { el.setAttribute(key, attrs[key]); }
+    }
+    if (textContent !== undefined) { el.textContent = textContent; }
+    return el;
+}
+
+/* Compatibility form submit */
+document.getElementById("compat-form").addEventListener("submit", function(e) {
+    e.preventDefault();
+    var modelName = document.getElementById("compat-model-input").value.trim();
+    if (!modelName) return;
+
+    var spinner = document.getElementById("compat-spinner");
+    spinner.style.display = "block";
+
+    fetch("/api/hardware/compatibility/" + encodeURIComponent(modelName))
+        .then(function(resp) { return resp.json().then(function(d) { return {ok: resp.ok, data: d}; }); })
+        .then(function(result) {
+            spinner.style.display = "none";
+            var container = document.getElementById("compat-result");
+            while (container.firstChild) container.removeChild(container.firstChild);
+
+            if (!result.ok) {
+                var errDiv = createEl("div", {"class": "alert alert-error"}, result.data.detail || "Error checking compatibility.");
+                container.appendChild(errDiv);
+                return;
+            }
+
+            var data = result.data;
+            var card = createEl("article", {"class": "compat-card"});
+
+            var row1 = createEl("div", {"class": "grid"});
+            row1.appendChild(createEl("div", {}, "Model: " + data.model_name));
+            var tierSpan = createEl("span", {"class": "badge tier-" + data.tier});
+            tierSpan.textContent = data.tier.charAt(0).toUpperCase() + data.tier.slice(1);
+            var tierDiv = createEl("div");
+            tierDiv.appendChild(document.createTextNode("Tier: "));
+            tierDiv.appendChild(tierSpan);
+            row1.appendChild(tierDiv);
+            card.appendChild(row1);
+
+            var row2 = createEl("div", {"class": "grid"});
+            row2.appendChild(createEl("div", {}, "Required Memory: " + formatBytes(data.required_memory)));
+            row2.appendChild(createEl("div", {}, "Available Memory: " + formatBytes(data.available_memory)));
+            card.appendChild(row2);
+
+            card.appendChild(createEl("div", {}, "Can Run: " + (data.can_run ? "Yes" : "No")));
+
+            if (data.notes && data.notes.length > 0) {
+                var ul = createEl("ul");
+                data.notes.forEach(function(n) { ul.appendChild(createEl("li", {}, n)); });
+                card.appendChild(ul);
+            }
+            container.appendChild(card);
+        })
+        .catch(function(err) {
+            spinner.style.display = "none";
+            var container = document.getElementById("compat-result");
+            while (container.firstChild) container.removeChild(container.firstChild);
+            container.appendChild(createEl("div", {"class": "alert alert-error"}, "Request failed: " + err.message));
+        });
+});
+
+/* Render hardware detail from HTMX load */
+document.body.addEventListener("htmx:afterRequest", function(event) {
+    var target = event.detail.target;
+    if (!target || target.id !== "hw-detail") return;
+
+    try {
+        var data = JSON.parse(event.detail.xhr.responseText);
+        var gpu = data.gpu || {};
+        var wrapper = createEl("div", {"id": "hw-detail"});
+
+        /* Row 1: CPU + RAM */
+        var row1 = createEl("div", {"class": "grid"});
+
+        var cpuCard = createEl("article");
+        var cpuHeader = createEl("header");
+        cpuHeader.appendChild(createEl("h4", {}, "CPU"));
+        cpuCard.appendChild(cpuHeader);
+        var cpuDl = createEl("dl");
+        cpuDl.appendChild(createEl("dt", {}, "Model"));
+        cpuDl.appendChild(createEl("dd", {}, data.cpu_name || "Unknown"));
+        cpuDl.appendChild(createEl("dt", {}, "Cores"));
+        cpuDl.appendChild(createEl("dd", {}, String(data.cpu_cores)));
+        cpuDl.appendChild(createEl("dt", {}, "Frequency"));
+        cpuDl.appendChild(createEl("dd", {}, data.cpu_freq_mhz ? data.cpu_freq_mhz.toFixed(0) + " MHz" : "N/A"));
+        cpuDl.appendChild(createEl("dt", {}, "Usage"));
+        cpuDl.appendChild(createEl("dd", {}, data.cpu_percent + "%"));
+        cpuCard.appendChild(cpuDl);
+        row1.appendChild(cpuCard);
+
+        var ramCard = createEl("article");
+        var ramHeader = createEl("header");
+        ramHeader.appendChild(createEl("h4", {}, "RAM"));
+        ramCard.appendChild(ramHeader);
+        var ramDl = createEl("dl");
+        ramDl.appendChild(createEl("dt", {}, "Total"));
+        ramDl.appendChild(createEl("dd", {}, formatBytes(data.ram_total)));
+        ramDl.appendChild(createEl("dt", {}, "Available"));
+        ramDl.appendChild(createEl("dd", {}, formatBytes(data.ram_available)));
+        ramDl.appendChild(createEl("dt", {}, "Used"));
+        ramDl.appendChild(createEl("dd", {}, formatBytes(data.ram_used)));
+        ramDl.appendChild(createEl("dt", {}, "Usage"));
+        ramDl.appendChild(createEl("dd", {}, data.ram_percent + "%"));
+        ramCard.appendChild(ramDl);
+        row1.appendChild(ramCard);
+        wrapper.appendChild(row1);
+
+        /* Row 2: GPU + Disk */
+        var row2 = createEl("div", {"class": "grid"});
+
+        var gpuCard = createEl("article");
+        var gpuHeader = createEl("header");
+        gpuHeader.appendChild(createEl("h4", {}, "GPU"));
+        gpuCard.appendChild(gpuHeader);
+        if (gpu.name && gpu.vendor !== "unknown") {
+            var gpuDl = createEl("dl");
+            gpuDl.appendChild(createEl("dt", {}, "Name"));
+            gpuDl.appendChild(createEl("dd", {}, gpu.name));
+            gpuDl.appendChild(createEl("dt", {}, "Vendor"));
+            gpuDl.appendChild(createEl("dd", {}, gpu.vendor));
+            if (gpu.is_unified) {
+                gpuDl.appendChild(createEl("dt", {}, "Type"));
+                gpuDl.appendChild(createEl("dd", {}, "Unified Memory"));
+            } else {
+                gpuDl.appendChild(createEl("dt", {}, "VRAM Total"));
+                gpuDl.appendChild(createEl("dd", {}, formatBytes(gpu.memory_total)));
+                gpuDl.appendChild(createEl("dt", {}, "VRAM Free"));
+                gpuDl.appendChild(createEl("dd", {}, formatBytes(gpu.memory_free)));
+            }
+            if (gpu.utilization > 0) {
+                gpuDl.appendChild(createEl("dt", {}, "Utilization"));
+                gpuDl.appendChild(createEl("dd", {}, gpu.utilization + "%"));
+            }
+            gpuCard.appendChild(gpuDl);
+        } else {
+            gpuCard.appendChild(createEl("p", {"style": "color:var(--ck-warm-gray);"}, "No dedicated GPU detected."));
+        }
+        row2.appendChild(gpuCard);
+
+        var diskCard = createEl("article");
+        var diskHeader = createEl("header");
+        diskHeader.appendChild(createEl("h4", {}, "Disk"));
+        diskCard.appendChild(diskHeader);
+        var diskDl = createEl("dl");
+        diskDl.appendChild(createEl("dt", {}, "Total"));
+        diskDl.appendChild(createEl("dd", {}, formatBytes(data.disk_total)));
+        diskDl.appendChild(createEl("dt", {}, "Free"));
+        diskDl.appendChild(createEl("dd", {}, formatBytes(data.disk_free)));
+        diskCard.appendChild(diskDl);
+        row2.appendChild(diskCard);
+        wrapper.appendChild(row2);
+
+        target.replaceWith(wrapper);
+    } catch(e) { /* ignore parse errors */ }
+});
+</script>
+{% endblock %}

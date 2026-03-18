@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Runs - Ollama Model Eval{% endblock %}
+
+{% block extra_css %}
+<style>
+    .compare-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .compare-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .compare-card {
+        border: 1px solid var(--ck-warm-sand);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        background: #FFFFFF;
+    }
+    .compare-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--ck-cream);
+    }
+    .compare-card-header h5 { margin: 0; font-size: 1rem; }
+
+    .compare-stat {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.35rem 0;
+        font-size: 0.85rem;
+    }
+    .compare-stat + .compare-stat {
+        border-top: 1px solid var(--ck-cream);
+    }
+    .compare-stat-label {
+        color: var(--ck-warm-gray);
+    }
+    .compare-stat-value {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .compare-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        margin-top: 1rem;
+    }
+    .compare-table th,
+    .compare-table td {
+        padding: 0.5rem 0.75rem;
+        text-align: center;
+        border-bottom: 1px solid var(--ck-cream);
+    }
+    .compare-table th {
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--ck-warm-gray);
+    }
+    .compare-table th:first-child,
+    .compare-table td:first-child {
+        text-align: left;
+    }
+
+    .best-value {
+        background: rgba(139, 157, 131, 0.12);
+        font-weight: 700;
+    }
+
+    .chart-section {
+        margin-top: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="compare-header">
+    <div>
+        <h2><a href="/results" style="text-decoration: none; color: var(--ck-warm-gray);">&larr;</a> Compare Runs</h2>
+        <p style="color: var(--ck-warm-gray); font-size: 0.9rem; margin: 0;">
+            Comparing {{ comparison.runs | length }} runs:
+            {% for rd in comparison.runs %}
+            <a href="/results/{{ rd.run_id }}">#{{ rd.run_id }}</a>{{ ", " if not loop.last else "" }}
+            {% endfor %}
+        </p>
+    </div>
+</div>
+
+<!-- Run summary cards -->
+<div class="compare-grid">
+    {% for rd in comparison.runs %}
+    <div class="compare-card">
+        <div class="compare-card-header">
+            <h5><a href="/results/{{ rd.run_id }}">#{{ rd.run_id }}</a> {{ rd.run.model }}</h5>
+            <span
+                class="badge {{ rd.summary.grade_class }}"
+                style="font-size: 1.2rem; padding: 0.2em 0.5em;"
+                role="img"
+                aria-label="Grade {{ rd.summary.grade }}: {{ rd.summary.overall_score }} out of 100"
+            >{{ rd.summary.grade }}</span>
+        </div>
+        <div class="compare-stat">
+            <span class="compare-stat-label">Overall Score</span>
+            <span class="compare-stat-value">{{ rd.summary.overall_score }}</span>
+        </div>
+        <div class="compare-stat">
+            <span class="compare-stat-label">Quality Score</span>
+            <span class="compare-stat-value">{{ rd.summary.quality_score }}</span>
+        </div>
+        <div class="compare-stat">
+            <span class="compare-stat-label">Performance Score</span>
+            <span class="compare-stat-value">{{ rd.summary.performance_score }}</span>
+        </div>
+        <div class="compare-stat">
+            <span class="compare-stat-label">Suite</span>
+            <span class="compare-stat-value">{{ rd.run.suite or "standard" }}</span>
+        </div>
+        <div class="compare-stat">
+            <span class="compare-stat-label">Prompts</span>
+            <span class="compare-stat-value">{{ rd.summary.total_results }}</span>
+        </div>
+        {% if rd.summary.perf_metrics.tps_mean is defined %}
+        <div class="compare-stat">
+            <span class="compare-stat-label">Tokens/sec (avg)</span>
+            <span class="compare-stat-value">{{ rd.summary.perf_metrics.tps_mean | round(1) }}</span>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Category comparison table -->
+{% if comparison.all_categories %}
+<h4>Category Comparison</h4>
+<div style="overflow-x: auto;">
+    <table class="compare-table" role="grid" aria-label="Category score comparison across runs">
+        <thead>
+            <tr>
+                <th scope="col">Category</th>
+                {% for rd in comparison.runs %}
+                <th scope="col">
+                    #{{ rd.run_id }} {{ rd.run.model }}
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for cat in comparison.all_categories %}
+            <tr>
+                <td style="font-weight: 600;">{{ cat | replace("_", " ") | title }}</td>
+                {% set ns = namespace(best_score=-1) %}
+                {% for rd in comparison.runs %}
+                    {% set cat_data = rd.summary.categories.get(cat, {}) %}
+                    {% set score = cat_data.get("score", 0) %}
+                    {% if score > ns.best_score %}
+                        {% set ns.best_score = score %}
+                    {% endif %}
+                {% endfor %}
+                {% for rd in comparison.runs %}
+                    {% set cat_data = rd.summary.categories.get(cat, {}) %}
+                    {% set score = cat_data.get("score", 0) %}
+                    {% set grade = cat_data.get("grade", "--") %}
+                    <td {% if score > 0 and score >= ns.best_score %}class="best-value"{% endif %}>
+                        {% if score > 0 %}
+                        {{ score | round(1) }}
+                        <span class="badge {% if score >= 90 %}grade-a{% elif score >= 75 %}grade-b{% elif score >= 60 %}grade-c{% elif score >= 45 %}grade-d{% else %}grade-f{% endif %}" style="font-size: 0.7rem; margin-left: 0.25rem;"
+                            role="img" aria-label="Grade {{ grade }}">{{ grade }}</span>
+                        {% else %}
+                        <span style="color: var(--ck-warm-gray);">--</span>
+                        {% endif %}
+                    </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+            <!-- Overall row -->
+            <tr style="font-weight: 700; border-top: 2px solid var(--ck-warm-sand);">
+                <td>Overall</td>
+                {% set ns = namespace(best_overall=-1) %}
+                {% for rd in comparison.runs %}
+                    {% if rd.summary.overall_score > ns.best_overall %}
+                        {% set ns.best_overall = rd.summary.overall_score %}
+                    {% endif %}
+                {% endfor %}
+                {% for rd in comparison.runs %}
+                <td {% if rd.summary.overall_score >= ns.best_overall %}class="best-value"{% endif %}>
+                    {{ rd.summary.overall_score }}
+                    <span class="badge {{ rd.summary.grade_class }}" style="font-size: 0.7rem; margin-left: 0.25rem;"
+                        role="img" aria-label="Grade {{ rd.summary.grade }}">{{ rd.summary.grade }}</span>
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<!-- Comparison radar chart -->
+<div class="chart-section">
+    <h4>Visual Comparison</h4>
+    <div style="position: relative; max-width: 600px; margin: 0 auto;">
+        <canvas
+            id="compare-radar"
+            hx-preserve="true"
+            aria-label="Radar chart comparing model scores across categories"
+            role="img"
+            style="max-height: 450px;"
+        >
+            <table>
+                <caption>Model comparison radar data</caption>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        {% for rd in comparison.runs %}
+                        <th>{{ rd.run.model }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for cat in comparison.all_categories %}
+                <tr>
+                    <td>{{ cat | replace("_", " ") | title }}</td>
+                    {% for rd in comparison.runs %}
+                    <td>{{ rd.summary.categories.get(cat, {}).get("score", 0) | round(1) }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </canvas>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+(function() {
+    "use strict";
+
+    var categories = {{ comparison.all_categories | tojson }};
+    var models = [
+        {% for rd in comparison.runs %}
+        {
+            label: "#{{ rd.run_id }} {{ rd.run.model }}",
+            scores: [
+                {% for cat in comparison.all_categories %}
+                {{ rd.summary.categories.get(cat, {}).get("score", 0) }}{{ "," if not loop.last else "" }}
+                {% endfor %}
+            ]
+        }{{ "," if not loop.last else "" }}
+        {% endfor %}
+    ];
+
+    if (categories.length > 0 && models.length > 0) {
+        renderComparisonRadar("compare-radar", categories, models);
+    }
+})();
+</script>
+{% endblock %}

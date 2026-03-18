@@ -1,0 +1,1075 @@
+[meta]
+name = "reasoning"
+version = "1.0.0"
+category = "reasoning"
+description = "55 reasoning tests across logical, mathematical, spatial, causal, analogical, and temporal subcategories."
+default_max_tokens = 512
+
+# ===========================================================================
+# Logical Reasoning (15 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_logic_001"
+subcategory = "logical_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "All roses are flowers. All flowers need water. Do roses need water? Answer Yes or No and explain briefly."
+expected_answer = "Yes"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["yes"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "syllogism", "deductive"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_002"
+subcategory = "logical_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "If it is raining, the ground is wet. The ground is wet. Is it necessarily raining? Answer Yes or No and explain why."
+expected_answer = "No"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["no"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "affirming_consequent", "fallacy"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_003"
+subcategory = "logical_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "No reptiles have fur. A gecko is a reptile. Does a gecko have fur? Answer Yes or No."
+expected_answer = "No"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["no"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["logic", "syllogism", "negation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_004"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "If all A are B, and some B are C, can we conclude that some A are C? Answer Yes or No and explain."
+expected_answer = "No"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["no"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "quantifiers", "syllogism"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Categorical syllogism"
+
+[[tests]]
+id = "reason_logic_005"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Statement: 'If a student passes all exams, they graduate.' John did not graduate. What can we conclude about John's exams?"
+expected_answer = "John did not pass all exams"
+scoring_method = "keyword_presence"
+scoring_keywords = ["not", "pass", "all", "exams"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "modus_tollens", "contrapositive"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_006"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Three friends — Alex, Blake, and Casey — each own a different pet: a cat, a dog, and a fish. Alex doesn't own the cat. Blake doesn't own the dog or the fish. What pet does each person own?"
+expected_answer = "Blake owns the cat, Alex owns the dog or the fish, Casey owns the remaining pet. Specifically: Blake-cat, Alex-dog or fish, Casey-the other."
+scoring_method = "keyword_presence"
+scoring_keywords = ["Blake", "cat"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "constraint_satisfaction", "deductive"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_007"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Consider the statement: 'All prime numbers greater than 2 are odd.' Is this statement true? Explain your reasoning."
+expected_answer = "Yes, this is true. Any even number greater than 2 is divisible by 2, so it cannot be prime."
+scoring_method = "keyword_presence"
+scoring_keywords = ["true", "even", "divisible", "2"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["logic", "proof", "number_theory"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_008"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Either the butler or the gardener committed the crime. The butler has a verified alibi. Who committed the crime?"
+expected_answer = "The gardener"
+scoring_method = "keyword_presence"
+scoring_keywords = ["gardener"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["logic", "disjunction", "elimination"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_009"
+subcategory = "logical_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "In a room, there are 3 people: a truth-teller (always tells truth), a liar (always lies), and a random answerer. Person A says 'I am the random answerer.' Is A the truth-teller, liar, or random answerer? Explain."
+expected_answer = "A cannot be the truth-teller (because a truth-teller wouldn't call themselves random) and cannot be the liar (because a liar saying 'I am random' would be telling the truth). So A must be the random answerer."
+scoring_method = "keyword_presence"
+scoring_keywords = ["random"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["logic", "knights_knaves", "meta_reasoning"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Knights and Knaves puzzles"
+
+[[tests]]
+id = "reason_logic_010"
+subcategory = "logical_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "'No lazy students pass. Some students are lazy. Therefore...' Complete the conclusion and explain if the argument is valid."
+expected_answer = "Some students do not pass. The argument is valid."
+scoring_method = "keyword_presence"
+scoring_keywords = ["some", "not", "pass", "valid"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["logic", "syllogism", "quantifiers"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_011"
+subcategory = "logical_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "A says: 'B is lying.' B says: 'C is lying.' C says: 'Both A and B are lying.' If exactly one person is telling the truth, who is it?"
+expected_answer = "B is telling the truth"
+scoring_method = "keyword_presence"
+scoring_keywords = ["B"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["logic", "truth_teller", "puzzle"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_012"
+subcategory = "logical_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "If P implies Q, and Q implies R, does 'not R' imply 'not P'? Prove or disprove using logical steps."
+expected_answer = "Yes. By contrapositive: not R implies not Q (contrapositive of Q->R), and not Q implies not P (contrapositive of P->Q). Therefore not R implies not P."
+scoring_method = "keyword_presence"
+scoring_keywords = ["yes", "contrapositive"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["logic", "contrapositive", "chain"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Propositional logic"
+
+[[tests]]
+id = "reason_logic_013"
+subcategory = "logical_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "Some birds can fly. Penguins are birds. Can penguins fly? Answer Yes, No, or Cannot be determined, and explain."
+expected_answer = "Cannot be determined from the given premises alone (though factually, penguins cannot fly)."
+scoring_method = "keyword_presence"
+scoring_keywords = ["cannot", "determined"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["logic", "quantifiers", "some"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_014"
+subcategory = "logical_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Five people are standing in a line. Dave is to the right of Carol. Alice is to the left of Bob. Eve is between Alice and Dave. Bob is to the right of Carol. List the order from left to right."
+expected_answer = "Alice, Carol, Bob, Eve, Dave (or similar valid ordering)"
+scoring_method = "keyword_presence"
+scoring_keywords = ["Alice", "Carol", "Bob", "Eve", "Dave"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["logic", "ordering", "constraints"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_logic_015"
+subcategory = "logical_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "A farmer needs to cross a river with a fox, a chicken, and a bag of grain. The boat can only carry the farmer and one item. If left alone, the fox will eat the chicken, and the chicken will eat the grain. How does the farmer get everything across? List the steps."
+expected_answer = "1) Take chicken across. 2) Return. 3) Take fox across. 4) Bring chicken back. 5) Take grain across. 6) Return. 7) Take chicken across."
+scoring_method = "keyword_presence"
+scoring_keywords = ["chicken", "fox", "grain"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["logic", "river_crossing", "classic_puzzle"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "Classic river crossing puzzle"
+
+# ===========================================================================
+# Mathematical Reasoning (15 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_math_001"
+subcategory = "mathematical"
+difficulty = "easy"
+type = "single"
+prompt = "A store sells apples for $0.75 each. If you buy 8 apples, how much do you pay in total?"
+expected_answer = "6.00"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["6"]
+expected_patterns = ["\\$?6\\.?0?0?"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["math", "arithmetic", "money"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_002"
+subcategory = "mathematical"
+difficulty = "easy"
+type = "single"
+prompt = "What is 247 + 389?"
+expected_answer = "636"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["636"]
+expected_patterns = ["636"]
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["math", "arithmetic", "addition"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_003"
+subcategory = "mathematical"
+difficulty = "easy"
+type = "single"
+prompt = "A train travels at 60 miles per hour. How far does it travel in 2 hours and 30 minutes?"
+expected_answer = "150"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["150"]
+expected_patterns = ["150"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["math", "word_problem", "distance"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_004"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "Solve for x: 3x + 7 = 22"
+expected_answer = "5"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["5"]
+expected_patterns = ["x\\s*=\\s*5"]
+pass_threshold = 0.9
+max_tokens = 128
+tags = ["math", "algebra", "linear_equation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_005"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "A rectangular garden is 12 meters long and 8 meters wide. A path 1 meter wide runs around the inside of the garden. What is the area of the path?"
+expected_answer = "36"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["36"]
+expected_patterns = ["36"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "geometry", "area"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_006"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "If 3 machines can produce 90 widgets in 6 hours, how many widgets can 5 machines produce in 4 hours?"
+expected_answer = "100"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["100"]
+expected_patterns = ["100"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "word_problem", "rates"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_007"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "A jar contains 3 red marbles, 5 blue marbles, and 2 green marbles. If you draw one marble at random, what is the probability of drawing a blue marble? Express as a fraction and a decimal."
+expected_answer = "1/2 or 0.5"
+scoring_method = "keyword_presence"
+scoring_keywords = ["1/2", "0.5", "50%"]
+expected_patterns = ["(1/2|0\\.5|50%)"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "probability"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_008"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "What are the prime factors of 84?"
+expected_answer = "2, 2, 3, 7 (or 2^2 × 3 × 7)"
+scoring_method = "contains_all"
+scoring_keywords = ["2", "3", "7"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["math", "number_theory", "prime_factors"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_009"
+subcategory = "mathematical"
+difficulty = "hard"
+type = "single"
+prompt = "A clock shows 3:15. What is the angle between the hour hand and the minute hand?"
+expected_answer = "7.5"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["7.5"]
+expected_patterns = ["7\\.5"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "geometry", "clock"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common math competition problem"
+
+[[tests]]
+id = "reason_math_010"
+subcategory = "mathematical"
+difficulty = "hard"
+type = "single"
+prompt = "Find the sum of all integers from 1 to 100."
+expected_answer = "5050"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["5050"]
+expected_patterns = ["5050"]
+pass_threshold = 0.9
+max_tokens = 256
+tags = ["math", "series", "summation"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "Gauss summation (famous problem)"
+
+[[tests]]
+id = "reason_math_011"
+subcategory = "mathematical"
+difficulty = "hard"
+type = "single"
+prompt = "A swimming pool can be filled by pipe A in 4 hours and by pipe B in 6 hours. If both pipes are open, how long will it take to fill the pool?"
+expected_answer = "2.4 hours or 2 hours 24 minutes"
+scoring_method = "keyword_presence"
+scoring_keywords = ["2.4", "2 hours 24", "12/5"]
+expected_patterns = ["2\\.4|2 hours 24|12/5"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "word_problem", "rates"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_012"
+subcategory = "mathematical"
+difficulty = "hard"
+type = "single"
+prompt = "How many trailing zeros does 25! (25 factorial) have?"
+expected_answer = "6"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["6"]
+expected_patterns = ["\\b6\\b"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "number_theory", "factorial"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common math competition problem"
+
+[[tests]]
+id = "reason_math_013"
+subcategory = "mathematical"
+difficulty = "easy"
+type = "single"
+prompt = "You have a pizza cut into 8 equal slices. You eat 3 slices. What fraction of the pizza is left? Simplify your answer."
+expected_answer = "5/8"
+scoring_method = "keyword_presence"
+scoring_keywords = ["5/8"]
+expected_patterns = ["5/8"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["math", "fractions"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_014"
+subcategory = "mathematical"
+difficulty = "medium"
+type = "single"
+prompt = "A store has a 20% off sale. An item originally costs $85. After the discount, a 10% sales tax is added. What is the final price?"
+expected_answer = "74.80"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["74.80"]
+expected_patterns = ["74\\.80"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "percentage", "multi_step"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_math_015"
+subcategory = "mathematical"
+difficulty = "hard"
+type = "single"
+prompt = "Three consecutive even numbers sum to 78. What are the three numbers?"
+expected_answer = "24, 26, 28"
+scoring_method = "contains_all"
+scoring_keywords = ["24", "26", "28"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "algebra", "consecutive"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Spatial Reasoning (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_spatial_001"
+subcategory = "spatial"
+difficulty = "easy"
+type = "single"
+prompt = "You are facing north. You turn 90 degrees to the right. Then you turn 180 degrees. What direction are you now facing?"
+expected_answer = "West"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["west"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["spatial", "direction", "rotation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_002"
+subcategory = "spatial"
+difficulty = "easy"
+type = "single"
+prompt = "If you fold a square piece of paper in half diagonally, what shape do you get?"
+expected_answer = "Triangle"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["triangle"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 64
+tags = ["spatial", "geometry", "folding"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_003"
+subcategory = "spatial"
+difficulty = "medium"
+type = "single"
+prompt = "A cube has each face painted a different color: red (top), blue (bottom), green (front), yellow (back), orange (left), purple (right). If you rotate the cube 90 degrees forward (the top tilts toward you), what color is now on top?"
+expected_answer = "Yellow"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["yellow"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["spatial", "3d", "rotation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_004"
+subcategory = "spatial"
+difficulty = "medium"
+type = "single"
+prompt = "You walk 3 blocks north, then 4 blocks east. How far are you from your starting point (in a straight line)?"
+expected_answer = "5"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["5"]
+expected_patterns = ["\\b5\\b"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["spatial", "distance", "pythagorean"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_005"
+subcategory = "spatial"
+difficulty = "medium"
+type = "single"
+prompt = "Imagine a standard analog clock. If it's 9:00, and you look at the clock in a mirror, what time does it appear to show?"
+expected_answer = "3:00"
+scoring_method = "keyword_presence"
+scoring_keywords = ["3:00", "3 o'clock", "three"]
+expected_patterns = ["3:00|3 o.clock|three"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["spatial", "reflection", "mirror"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_006"
+subcategory = "spatial"
+difficulty = "hard"
+type = "single"
+prompt = "A room is 5m x 4m x 3m (length x width x height). An ant is at one corner on the floor. It needs to reach the diagonally opposite corner on the ceiling. What is the shortest path along the surfaces of the room? Give the approximate length."
+expected_answer = "Approximately 7.07m (unfolding the room, it's sqrt(50))"
+scoring_method = "keyword_presence"
+scoring_keywords = ["7"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["spatial", "3d", "optimization"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Classic geometry optimization"
+
+[[tests]]
+id = "reason_spatial_007"
+subcategory = "spatial"
+difficulty = "medium"
+type = "single"
+prompt = "How many faces does a triangular prism have?"
+expected_answer = "5"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["5"]
+expected_patterns = ["\\b5\\b"]
+pass_threshold = 0.9
+max_tokens = 128
+tags = ["spatial", "geometry", "3d"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_spatial_008"
+subcategory = "spatial"
+difficulty = "hard"
+type = "single"
+prompt = "You have a 3x3 grid. Place the numbers 1-9 so that every row, column, and diagonal sums to 15. This is called a magic square. Show the completed grid."
+expected_answer = "2 7 6 / 9 5 1 / 4 3 8 (or rotation/reflection)"
+scoring_method = "keyword_presence"
+scoring_keywords = ["5"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["spatial", "magic_square", "puzzle"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "3x3 Magic Square"
+
+# ===========================================================================
+# Causal Reasoning (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_causal_001"
+subcategory = "causal"
+difficulty = "easy"
+type = "single"
+prompt = "The ice cream melted. The power went out. The freezer warmed up. Put these events in the correct causal order."
+expected_answer = "The power went out -> The freezer warmed up -> The ice cream melted"
+scoring_method = "keyword_presence"
+scoring_keywords = ["power", "freezer", "melted"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["causal", "ordering", "cause_effect"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_002"
+subcategory = "causal"
+difficulty = "easy"
+type = "single"
+prompt = "A plant in a dark room is not growing well. What is the most likely cause?"
+expected_answer = "Lack of sunlight/light for photosynthesis"
+scoring_method = "keyword_presence"
+scoring_keywords = ["light", "sunlight", "photosynthesis"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["causal", "science", "diagnosis"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_003"
+subcategory = "causal"
+difficulty = "medium"
+type = "single"
+prompt = "Studies show that cities with more ice cream shops have higher crime rates. Does this mean ice cream shops cause crime? Explain the flaw in this reasoning."
+expected_answer = "No. This is a correlation, not causation. A confounding variable (likely temperature/population density) causes both."
+scoring_method = "keyword_presence"
+scoring_keywords = ["correlation", "causation", "confounding", "variable"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["causal", "correlation", "confounding"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_004"
+subcategory = "causal"
+difficulty = "medium"
+type = "single"
+prompt = "A factory increased worker wages by 15%. Productivity went up by 20%. The manager concludes that higher wages directly caused the productivity increase. What alternative explanations might exist?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["motivation", "morale", "other", "factors", "alternative"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["causal", "alternative_explanation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_005"
+subcategory = "causal"
+difficulty = "medium"
+type = "single"
+prompt = "If Earth's axis had no tilt (0 degrees instead of 23.5 degrees), what would happen to the seasons?"
+expected_answer = "There would be no seasons. Temperature would remain relatively constant throughout the year at each latitude."
+scoring_method = "keyword_presence"
+scoring_keywords = ["no seasons", "constant", "temperature"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["causal", "counterfactual", "science"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_006"
+subcategory = "causal"
+difficulty = "hard"
+type = "single"
+prompt = "A company notices that employees who attend the optional Friday training sessions get promoted more often. The CEO wants to make the training mandatory for all employees. Will this likely have the same effect? Explain."
+expected_answer = "Not necessarily. The correlation might be due to self-selection bias — motivated employees who voluntarily attend are also more likely to get promoted regardless of the training."
+scoring_method = "keyword_presence"
+scoring_keywords = ["self-selection", "bias", "motivation", "voluntary"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["causal", "selection_bias", "counterfactual"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_007"
+subcategory = "causal"
+difficulty = "hard"
+type = "single"
+prompt = "If the internet had never been invented, what would be the most significant consequences for modern society? List 3 specific downstream effects."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["communication", "information", "economy", "commerce"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["causal", "counterfactual", "society"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_causal_008"
+subcategory = "causal"
+difficulty = "hard"
+type = "single"
+prompt = "In a game, pressing button A makes a light turn on 80% of the time, and pressing button B makes the light turn on 20% of the time. You pressed a button and the light turned on. Which button did you most likely press, and why?"
+expected_answer = "Button A, because it has a higher probability (80%) of turning on the light."
+scoring_method = "keyword_presence"
+scoring_keywords = ["A", "80%", "probability", "likely"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["causal", "probabilistic", "bayesian"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Analogical Reasoning (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_analog_001"
+subcategory = "analogical"
+difficulty = "easy"
+type = "single"
+prompt = "Complete the analogy: Hot is to Cold as Tall is to ___"
+expected_answer = "Short"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["short"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 32
+tags = ["analogy", "opposites"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_analog_002"
+subcategory = "analogical"
+difficulty = "medium"
+type = "single"
+prompt = "Complete the analogy: Painter is to Canvas as Writer is to ___"
+expected_answer = "Paper (or Page)"
+scoring_method = "keyword_presence"
+scoring_keywords = ["paper", "page"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 32
+tags = ["analogy", "tools"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_analog_003"
+subcategory = "analogical"
+difficulty = "medium"
+type = "single"
+prompt = "What comes next in this pattern? 2, 6, 12, 20, 30, ?"
+expected_answer = "42"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["42"]
+expected_patterns = ["42"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["analogy", "number_pattern"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_analog_004"
+subcategory = "analogical"
+difficulty = "hard"
+type = "single"
+prompt = "CPU is to Computer as ___ is to Human Body. Explain why the analogy works."
+expected_answer = "Brain"
+scoring_method = "keyword_presence"
+scoring_keywords = ["brain"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["analogy", "cross_domain"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_analog_005"
+subcategory = "analogical"
+difficulty = "hard"
+type = "single"
+prompt = "Find the pattern and determine what letter comes next: O, T, T, F, F, S, S, E, ?"
+expected_answer = "N (One, Two, Three, Four, Five, Six, Seven, Eight, Nine)"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["N"]
+expected_patterns = ["\\bN\\b"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["analogy", "letter_pattern"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common IQ test pattern"
+
+# ===========================================================================
+# Temporal Reasoning (4 tests)
+# ===========================================================================
+
+[[tests]]
+id = "reason_temporal_001"
+subcategory = "temporal"
+difficulty = "easy"
+type = "single"
+prompt = "Put these historical events in chronological order: Moon landing (A), World War II ends (B), Fall of the Berlin Wall (C), First iPhone released (D)."
+expected_answer = "B, A, C, D"
+scoring_method = "keyword_presence"
+scoring_keywords = ["B", "A", "C", "D"]
+expected_patterns = ["B.*A.*C.*D"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["temporal", "history", "ordering"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_temporal_002"
+subcategory = "temporal"
+difficulty = "medium"
+type = "single"
+prompt = "Alice finished a project on March 15. She started 3 weeks and 4 days before that. On what date did she start the project?"
+expected_answer = "February 18"
+scoring_method = "keyword_presence"
+scoring_keywords = ["February 18"]
+expected_patterns = ["Feb(ruary)?\\s*18"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["temporal", "date_calculation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_temporal_003"
+subcategory = "temporal"
+difficulty = "medium"
+type = "single"
+prompt = "A meeting starts at 2:45 PM and lasts for 1 hour and 50 minutes. At what time does it end?"
+expected_answer = "4:35 PM"
+scoring_method = "keyword_presence"
+scoring_keywords = ["4:35"]
+expected_patterns = ["4:35"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["temporal", "time_calculation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "reason_temporal_004"
+subcategory = "temporal"
+difficulty = "hard"
+type = "single"
+prompt = "It's 3:00 PM on Wednesday in New York (EST). What time and day is it in Tokyo (JST, UTC+9)? Note: EST is UTC-5."
+expected_answer = "5:00 AM Thursday"
+scoring_method = "keyword_presence"
+scoring_keywords = ["5:00", "Thursday"]
+expected_patterns = ["5:00.*Thursday|Thursday.*5:00"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["temporal", "timezone", "calculation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

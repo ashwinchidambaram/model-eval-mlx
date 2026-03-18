@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Ollama Model Eval{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+    <!-- Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Pico CSS (base) -->
+    <link rel="stylesheet" href="/static/vendor/pico.min.css">
+    <!-- CK Labs brand overrides -->
+    <link rel="stylesheet" href="/static/css/app.css">
+
+    {% block extra_css %}{% endblock %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="app-nav">
+        <div class="container-fluid" style="display:flex;align-items:center;justify-content:space-between;padding-block:0.5rem;">
+            <a href="/" class="app-brand">
+                <svg width="28" height="28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M50 10 A40 40 0 0 1 50 90" stroke="#D4745E" stroke-width="8" stroke-linecap="round" fill="none"/>
+                    <path d="M35 30 L35 70 M35 50 L60 30 M35 50 L60 70" stroke="#D4745E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <strong>Ollama Model Eval</strong>
+            </a>
+
+            <div style="display:flex;align-items:center;gap:0.25rem;">
+                <div class="nav-links" id="nav-links">
+                    <a href="/">Dashboard</a>
+                    <a href="/models">Models</a>
+                    <a href="/benchmark">Benchmark</a>
+                    <a href="/results">Results</a>
+                    <a href="/suites">Suites</a>
+                    <a href="/settings">Settings</a>
+                </div>
+
+                <div class="nav-status"
+                     id="ollama-status-wrap"
+                     hx-get="/api/health"
+                     hx-trigger="load, every 30s"
+                     hx-swap="none">
+                    <span class="status-dot" id="ollama-status-dot"></span>
+                    <span class="nav-status-text" id="ollama-status-text">Checking...</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Global error banner (hidden by default) -->
+    <div id="global-error-banner" class="container" role="alert" style="display:none">
+        <div class="alert alert-error" id="global-error-content">
+            An error occurred. Please try again.
+            <button style="float:right;background:none;border:none;cursor:pointer;font-weight:bold;color:inherit;padding:0 0.25rem;" onclick="dismissGlobalError()" aria-label="Dismiss">&times;</button>
+        </div>
+    </div>
+
+    <!-- Main content -->
+    <main class="container" style="padding-top:1.5rem;">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="container-fluid app-footer">
+        <small>Ollama Model Eval v0.1.0 &middot; CK Labs</small>
+    </footer>
+
+    <!-- HTMX -->
+    <script src="/static/vendor/htmx.min.js"></script>
+    <script src="/static/vendor/htmx-sse.js"></script>
+
+    <script>
+        /* ---- Highlight active nav link ---- */
+        (function() {
+            var path = window.location.pathname;
+            var links = document.querySelectorAll(".nav-links a");
+            for (var i = 0; i < links.length; i++) {
+                var href = links[i].getAttribute("href");
+                if (href === path || (href !== "/" && path.indexOf(href) === 0)) {
+                    links[i].classList.add("active");
+                }
+            }
+        })();
+
+        /* ---- Global HTMX error handling ---- */
+        document.body.addEventListener("htmx:responseError", function(event) {
+            var target = event.detail.target;
+            var status = event.detail.xhr ? event.detail.xhr.status : 0;
+
+            if (target && status === 503) {
+                target.textContent = "Service temporarily unavailable. Please try again.";
+            } else if (target && status === 0) {
+                target.textContent = "Could not connect to the server. Please check your connection.";
+            }
+        });
+
+        document.body.addEventListener("htmx:sendError", function(event) {
+            showGlobalError("Network error: could not reach the server. Is Ollama Model Eval running?");
+        });
+
+        /* ---- Global error banner functions ---- */
+        function showGlobalError(msg) {
+            var banner = document.getElementById("global-error-banner");
+            var content = document.getElementById("global-error-content");
+            if (banner && content) {
+                content.textContent = msg || "An error occurred.";
+                var btn = document.createElement("button");
+                btn.style.cssText = "float:right;background:none;border:none;cursor:pointer;font-weight:bold;color:inherit;padding:0 0.25rem;";
+                btn.setAttribute("aria-label", "Dismiss");
+                btn.textContent = "\u00D7";
+                btn.onclick = dismissGlobalError;
+                content.appendChild(btn);
+                banner.style.display = "block";
+            }
+        }
+
+        function dismissGlobalError() {
+            var banner = document.getElementById("global-error-banner");
+            if (banner) banner.style.display = "none";
+        }
+
+        /* ---- Ollama status indicator ---- */
+        document.body.addEventListener("htmx:afterRequest", function(event) {
+            if (event.detail.elt && event.detail.elt.id === "ollama-status-wrap") {
+                try {
+                    var data = JSON.parse(event.detail.xhr.responseText);
+                    var dot = document.getElementById("ollama-status-dot");
+                    var text = document.getElementById("ollama-status-text");
+                    if (data.ollama) {
+                        dot.classList.add("status-online");
+                        dot.classList.remove("status-offline");
+                        dot.title = "Ollama connected";
+                        text.textContent = "Connected";
+                        text.style.color = "#5a6d53";
+                    } else {
+                        dot.classList.add("status-offline");
+                        dot.classList.remove("status-online");
+                        dot.title = "Ollama disconnected";
+                        text.textContent = "Disconnected";
+                        text.style.color = "#9b5a4f";
+                    }
+                } catch(e) { /* ignore parse errors */ }
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

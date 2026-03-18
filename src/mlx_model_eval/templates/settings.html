@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Settings - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<h2>Settings</h2>
+
+<div id="settings-loader"
+     hx-get="/api/settings"
+     hx-trigger="load"
+     hx-swap="none"
+></div>
+
+<!-- Ollama Connection -->
+<article>
+    <header><h4>Ollama Connection</h4></header>
+    <div class="grid">
+        <label>
+            Ollama Host URL
+            <input type="url" id="set-ollama-host" value="http://localhost:11434">
+        </label>
+        <div>
+            <label>&nbsp;</label>
+            <button id="btn-test-conn" class="outline" onclick="testConnection()">
+                Test Connection
+            </button>
+        </div>
+    </div>
+    <div id="conn-spinner" style="display:none;" aria-busy="true">Testing...</div>
+    <div id="conn-test-result"></div>
+</article>
+
+<!-- Scoring Weights -->
+<article>
+    <header><h4>Scoring Weights</h4></header>
+    <p style="color:var(--ck-slate);font-size:0.875rem;">Adjust how much quality vs. performance contributes to the overall score. Must sum to 1.0.</p>
+    <div class="grid">
+        <label>
+            Quality Weight
+            <input type="range" id="set-quality-weight" min="0" max="1" step="0.05" value="0.60">
+            <small style="color:var(--ck-warm-gray);">Quality: <span id="quality-val">0.60</span></small>
+        </label>
+        <label>
+            Performance Weight
+            <input type="text" id="set-performance-weight" value="0.40" readonly style="background:var(--ck-cream);">
+            <small style="color:var(--ck-warm-gray);">Performance: <span id="perf-val">0.40</span></small>
+        </label>
+    </div>
+</article>
+
+<!-- LLM Judge -->
+<article>
+    <header><h4>LLM Judge Configuration</h4></header>
+    <div class="alert alert-warning">
+        LLM-as-a-Judge sends prompts and responses to an external API. This may incur costs.
+    </div>
+    <label>
+        Judge API URL
+        <input type="url" id="set-judge-api-url" placeholder="https://api.openai.com/v1">
+    </label>
+    <label>
+        Judge API Key
+        <input type="password" id="set-judge-api-key" placeholder="sk-...">
+    </label>
+    <div class="grid">
+        <label>
+            Judge Model
+            <input type="text" id="set-judge-model" placeholder="gpt-4o-mini">
+        </label>
+        <label>
+            Concurrency
+            <input type="number" id="set-judge-concurrency" min="1" max="20" value="3">
+        </label>
+    </div>
+</article>
+
+<!-- Benchmark Defaults -->
+<article>
+    <header><h4>Benchmark Defaults</h4></header>
+    <div class="grid">
+        <label>
+            Max Tokens
+            <input type="number" id="set-default-max-tokens" min="1" max="8192" value="512">
+        </label>
+        <label>
+            Temperature
+            <input type="number" id="set-default-temperature" min="0" max="2" step="0.1" value="0.0">
+        </label>
+    </div>
+    <div class="grid">
+        <label>
+            Seed
+            <input type="number" id="set-default-seed" value="42">
+        </label>
+        <label>
+            Context Window (num_ctx)
+            <input type="number" id="set-default-num-ctx" min="512" max="131072" step="512" value="4096">
+        </label>
+    </div>
+    <div class="grid">
+        <label>
+            Prompt Timeout (seconds)
+            <input type="number" id="set-prompt-timeout" min="10" max="600" value="120">
+        </label>
+        <label>
+            Vision Timeout (seconds)
+            <input type="number" id="set-vision-timeout" min="30" max="900" value="300">
+        </label>
+    </div>
+</article>
+
+<!-- Save -->
+<button id="btn-save-settings">Save Settings</button>
+<div id="save-result"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* Quality weight slider interaction */
+document.getElementById("set-quality-weight").addEventListener("input", function() {
+    var q = parseFloat(this.value);
+    document.getElementById("quality-val").textContent = q.toFixed(2);
+    document.getElementById("set-performance-weight").value = (1.0 - q).toFixed(2);
+    document.getElementById("perf-val").textContent = (1.0 - q).toFixed(2);
+});
+
+function populateSettings(data) {
+    var fields = {
+        "set-ollama-host": data.ollama_host,
+        "set-judge-api-url": data.judge_api_url,
+        "set-judge-api-key": data.judge_api_key,
+        "set-judge-model": data.judge_model,
+        "set-judge-concurrency": data.judge_concurrency,
+        "set-default-max-tokens": data.default_max_tokens,
+        "set-default-temperature": data.default_temperature,
+        "set-default-seed": data.default_seed,
+        "set-default-num-ctx": data.default_num_ctx,
+        "set-prompt-timeout": data.prompt_timeout,
+        "set-vision-timeout": data.vision_timeout
+    };
+    for (var id in fields) {
+        var el = document.getElementById(id);
+        if (el && fields[id] !== undefined && fields[id] !== null) {
+            el.value = fields[id];
+        }
+    }
+    if (data.quality_weight !== undefined) {
+        document.getElementById("set-quality-weight").value = data.quality_weight;
+        document.getElementById("quality-val").textContent = data.quality_weight.toFixed(2);
+    }
+    if (data.performance_weight !== undefined) {
+        document.getElementById("set-performance-weight").value = data.performance_weight.toFixed(2);
+        document.getElementById("perf-val").textContent = data.performance_weight.toFixed(2);
+    }
+}
+
+/* Load settings on page load via HTMX afterRequest */
+document.body.addEventListener("htmx:afterRequest", function(event) {
+    var elt = event.detail.elt;
+    if (elt && elt.id === "settings-loader") {
+        try {
+            var data = JSON.parse(event.detail.xhr.responseText);
+            populateSettings(data);
+        } catch(e) { /* ignore */ }
+    }
+});
+
+/* Connection test via fetch (not HTMX, to avoid hx-swap issues) */
+function testConnection() {
+    var spinner = document.getElementById("conn-spinner");
+    var resultDiv = document.getElementById("conn-test-result");
+    spinner.style.display = "block";
+    while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+
+    fetch("/api/settings/test-connection", { method: "POST" })
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            spinner.style.display = "none";
+            var div = document.createElement("div");
+            div.className = "alert " + (data.success ? "alert-success" : "alert-error");
+            div.textContent = data.message;
+            resultDiv.appendChild(div);
+        })
+        .catch(function(err) {
+            spinner.style.display = "none";
+            var div = document.createElement("div");
+            div.className = "alert alert-error";
+            div.textContent = "Connection test failed: " + err.message;
+            resultDiv.appendChild(div);
+        });
+}
+
+/* Save settings via fetch */
+document.getElementById("btn-save-settings").addEventListener("click", function() {
+    var payload = {
+        ollama_host: document.getElementById("set-ollama-host").value,
+        quality_weight: parseFloat(document.getElementById("set-quality-weight").value),
+        performance_weight: parseFloat(document.getElementById("set-performance-weight").value),
+        judge_api_url: document.getElementById("set-judge-api-url").value,
+        judge_api_key: document.getElementById("set-judge-api-key").value,
+        judge_model: document.getElementById("set-judge-model").value,
+        judge_concurrency: parseInt(document.getElementById("set-judge-concurrency").value, 10),
+        default_max_tokens: parseInt(document.getElementById("set-default-max-tokens").value, 10),
+        default_temperature: parseFloat(document.getElementById("set-default-temperature").value),
+        default_seed: parseInt(document.getElementById("set-default-seed").value, 10),
+        default_num_ctx: parseInt(document.getElementById("set-default-num-ctx").value, 10),
+        prompt_timeout: parseInt(document.getElementById("set-prompt-timeout").value, 10),
+        vision_timeout: parseInt(document.getElementById("set-vision-timeout").value, 10)
+    };
+
+    var resultDiv = document.getElementById("save-result");
+
+    fetch("/api/settings", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+    })
+    .then(function(resp) { return resp.json(); })
+    .then(function() {
+        while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+        var msg = document.createElement("div");
+        msg.className = "alert alert-success";
+        msg.textContent = "Settings saved successfully.";
+        resultDiv.appendChild(msg);
+        setTimeout(function() { while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild); }, 3000);
+    })
+    .catch(function(err) {
+        while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+        var msg = document.createElement("div");
+        msg.className = "alert alert-error";
+        msg.textContent = "Failed to save settings: " + err.message;
+        resultDiv.appendChild(msg);
+    });
+});
+</script>
+{% endblock %}

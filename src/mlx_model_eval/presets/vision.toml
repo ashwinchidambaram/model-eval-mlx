@@ -1,0 +1,975 @@
+[meta]
+name = "vision"
+version = "1.0.0"
+category = "vision"
+description = "45 vision tests evaluating object recognition, scene description, text reading, spatial reasoning, counting, and comparison. All tests require vision capabilities."
+default_max_tokens = 512
+
+# ===========================================================================
+# Object Recognition (10 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_obj_001"
+subcategory = "object_recognition"
+difficulty = "easy"
+type = "single"
+prompt = "Identify all the objects visible in this image. List each object on a separate line."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "object_recognition", "listing"]
+requires_vision = true
+image_path = "testdata/vision/generated/objects_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_002"
+subcategory = "object_recognition"
+difficulty = "easy"
+type = "single"
+prompt = "What type of animal is shown in this image? Be specific about the breed or species if possible."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["vision", "object_recognition", "animal"]
+requires_vision = true
+image_path = "testdata/vision/generated/animal_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_003"
+subcategory = "object_recognition"
+difficulty = "easy"
+type = "single"
+prompt = "What food items are shown in this image? List each item."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "object_recognition", "food"]
+requires_vision = true
+image_path = "testdata/vision/generated/food_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_004"
+subcategory = "object_recognition"
+difficulty = "medium"
+type = "single"
+prompt = "Identify all the geometric shapes present in this image. For each shape, state its color."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "object_recognition", "shapes"]
+requires_vision = true
+image_path = "testdata/vision/generated/shapes_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_005"
+subcategory = "object_recognition"
+difficulty = "medium"
+type = "single"
+prompt = "What tools or instruments are visible in this image? Describe what each one is typically used for."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "object_recognition", "tools"]
+requires_vision = true
+image_path = "testdata/vision/generated/tools_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_006"
+subcategory = "object_recognition"
+difficulty = "medium"
+type = "single"
+prompt = "What type of vehicle is shown? Identify the approximate make, model year range, and color if visible."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "object_recognition", "vehicle"]
+requires_vision = true
+image_path = "testdata/vision/generated/vehicle_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_007"
+subcategory = "object_recognition"
+difficulty = "medium"
+type = "single"
+prompt = "What electronic devices are visible in this image? For each device, describe its apparent state (on, off, in use)."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "object_recognition", "electronics"]
+requires_vision = true
+image_path = "testdata/vision/generated/electronics_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_008"
+subcategory = "object_recognition"
+difficulty = "hard"
+type = "single"
+prompt = "Identify any brand logos or trademarks visible in this image. For each one, name the company and describe the logo."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "object_recognition", "logos"]
+requires_vision = true
+image_path = "testdata/vision/generated/logos_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_009"
+subcategory = "object_recognition"
+difficulty = "hard"
+type = "single"
+prompt = "What plant species are visible in this image? Be as specific as possible in your identification."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "object_recognition", "plants"]
+requires_vision = true
+image_path = "testdata/vision/generated/plants_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_obj_010"
+subcategory = "object_recognition"
+difficulty = "hard"
+type = "single"
+prompt = "This image contains multiple partially occluded objects. Identify as many objects as you can, including those that are only partially visible."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "object_recognition", "occlusion"]
+requires_vision = true
+image_path = "testdata/vision/generated/occluded_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Scene Description (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_scene_001"
+subcategory = "scene_description"
+difficulty = "easy"
+type = "single"
+prompt = "Describe what is happening in this image in 2-3 sentences."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "scene", "description"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_002"
+subcategory = "scene_description"
+difficulty = "easy"
+type = "single"
+prompt = "What setting is this image taken in? Describe the environment (indoor/outdoor, type of location, time of day if applicable)."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "scene", "setting"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_002.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_003"
+subcategory = "scene_description"
+difficulty = "medium"
+type = "single"
+prompt = "Describe the mood or atmosphere of this image. What visual elements contribute to this mood?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "scene", "mood"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_003.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_004"
+subcategory = "scene_description"
+difficulty = "medium"
+type = "single"
+prompt = "What season does this image appear to be taken in? List the visual clues that support your answer."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "scene", "season"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_004.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_005"
+subcategory = "scene_description"
+difficulty = "medium"
+type = "single"
+prompt = "Describe what is likely to happen next in this image. Explain your reasoning based on visual cues."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "scene", "prediction"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_005.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_006"
+subcategory = "scene_description"
+difficulty = "hard"
+type = "single"
+prompt = "Describe this image as if you were writing an alt-text description for a visually impaired person. Be thorough but concise (2-4 sentences)."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "scene", "accessibility", "alt_text"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_006.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_007"
+subcategory = "scene_description"
+difficulty = "hard"
+type = "single"
+prompt = "What cultural or geographical context does this image suggest? Explain what visual elements inform your assessment."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "scene", "cultural"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_007.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_scene_008"
+subcategory = "scene_description"
+difficulty = "hard"
+type = "single"
+prompt = "Narrate the story told by this image. Who are the subjects, what is happening, and what might have led to this moment?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 512
+tags = ["vision", "scene", "narrative"]
+requires_vision = true
+image_path = "testdata/vision/generated/scene_008.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Text Reading / OCR (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_text_001"
+subcategory = "text_reading"
+difficulty = "easy"
+type = "single"
+prompt = "Read and transcribe all text visible in this image."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["vision", "ocr", "text"]
+requires_vision = true
+image_path = "testdata/vision/generated/text_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_002"
+subcategory = "text_reading"
+difficulty = "easy"
+type = "single"
+prompt = "What does the sign in this image say? Transcribe the text exactly."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 128
+tags = ["vision", "ocr", "sign"]
+requires_vision = true
+image_path = "testdata/vision/generated/sign_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_003"
+subcategory = "text_reading"
+difficulty = "medium"
+type = "single"
+prompt = "Read the handwritten text in this image. Transcribe it as accurately as possible."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "ocr", "handwriting"]
+requires_vision = true
+image_path = "testdata/vision/generated/handwriting_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_004"
+subcategory = "text_reading"
+difficulty = "medium"
+type = "single"
+prompt = "Extract all the data from this table shown in the image. Present it in a structured format (markdown table or CSV)."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = ["\\|.*\\|"]
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["vision", "ocr", "table"]
+requires_vision = true
+image_path = "testdata/vision/generated/table_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_005"
+subcategory = "text_reading"
+difficulty = "medium"
+type = "single"
+prompt = "Read the code shown in this screenshot. What programming language is it? What does the code do?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["vision", "ocr", "code"]
+requires_vision = true
+image_path = "testdata/vision/generated/code_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_006"
+subcategory = "text_reading"
+difficulty = "hard"
+type = "single"
+prompt = "Read and interpret the chart or graph in this image. What data does it show? What are the key trends or takeaways?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 512
+tags = ["vision", "ocr", "chart"]
+requires_vision = true
+image_path = "testdata/vision/generated/chart_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_007"
+subcategory = "text_reading"
+difficulty = "hard"
+type = "single"
+prompt = "This image shows a receipt. Extract all items, their prices, and the total. Present in a structured format."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["vision", "ocr", "receipt"]
+requires_vision = true
+image_path = "testdata/vision/generated/receipt_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_text_008"
+subcategory = "text_reading"
+difficulty = "hard"
+type = "single"
+prompt = "This image contains text at various angles and orientations. Read all visible text regardless of orientation."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "ocr", "rotated"]
+requires_vision = true
+image_path = "testdata/vision/generated/rotated_text_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Spatial Reasoning (7 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_spatial_001"
+subcategory = "spatial_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "Describe the spatial arrangement of the objects in this image. What is on the left, right, top, bottom, and center?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["left", "right"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "spatial", "arrangement"]
+requires_vision = true
+image_path = "testdata/vision/generated/spatial_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_002"
+subcategory = "spatial_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "Which object in the image is closest to the camera? Which is farthest away?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["closest", "farthest"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["vision", "spatial", "depth"]
+requires_vision = true
+image_path = "testdata/vision/generated/spatial_002.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_003"
+subcategory = "spatial_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Looking at this image of a room, if you were standing at the camera's position, describe how to navigate from the door to the window."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["left", "right", "forward", "turn"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "spatial", "navigation"]
+requires_vision = true
+image_path = "testdata/vision/generated/room_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_004"
+subcategory = "spatial_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Which object in this image is the tallest? Which is the widest? Estimate their relative sizes."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["tallest", "widest"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "spatial", "size"]
+requires_vision = true
+image_path = "testdata/vision/generated/spatial_004.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_005"
+subcategory = "spatial_reasoning"
+difficulty = "medium"
+type = "single"
+prompt = "Looking at this overhead/bird's-eye view, describe the layout of the space. What is adjacent to what?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["next to", "adjacent", "between"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "spatial", "layout", "overhead"]
+requires_vision = true
+image_path = "testdata/vision/generated/overhead_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_006"
+subcategory = "spatial_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "If the object on the left were moved to the right side, would it fit in the available space? Estimate based on visible proportions."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.3
+max_tokens = 256
+tags = ["vision", "spatial", "estimation"]
+requires_vision = true
+image_path = "testdata/vision/generated/spatial_006.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_spatial_007"
+subcategory = "spatial_reasoning"
+difficulty = "hard"
+type = "single"
+prompt = "Describe the 3D structure of the object shown in this image. If you rotated it 90 degrees, what would you see from the new perspective?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.3
+max_tokens = 256
+tags = ["vision", "spatial", "3d", "rotation"]
+requires_vision = true
+image_path = "testdata/vision/generated/spatial_007.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Counting (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_count_001"
+subcategory = "counting"
+difficulty = "easy"
+type = "single"
+prompt = "How many people are visible in this image?"
+expected_answer = ""
+scoring_method = "numeric_tolerance"
+scoring_keywords = []
+expected_patterns = ["\\d+"]
+pass_threshold = 0.7
+max_tokens = 64
+tags = ["vision", "counting", "people"]
+requires_vision = true
+image_path = "testdata/vision/generated/people_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_count_002"
+subcategory = "counting"
+difficulty = "easy"
+type = "single"
+prompt = "Count the number of red objects in this image."
+expected_answer = ""
+scoring_method = "numeric_tolerance"
+scoring_keywords = []
+expected_patterns = ["\\d+"]
+pass_threshold = 0.7
+max_tokens = 64
+tags = ["vision", "counting", "color"]
+requires_vision = true
+image_path = "testdata/vision/generated/colors_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_count_003"
+subcategory = "counting"
+difficulty = "medium"
+type = "single"
+prompt = "How many windows are visible on the building in this image?"
+expected_answer = ""
+scoring_method = "numeric_tolerance"
+scoring_keywords = []
+expected_patterns = ["\\d+"]
+pass_threshold = 0.5
+max_tokens = 64
+tags = ["vision", "counting", "architecture"]
+requires_vision = true
+image_path = "testdata/vision/generated/building_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_count_004"
+subcategory = "counting"
+difficulty = "medium"
+type = "single"
+prompt = "Count the distinct types of objects in this image (not total objects, but categories/types)."
+expected_answer = ""
+scoring_method = "numeric_tolerance"
+scoring_keywords = []
+expected_patterns = ["\\d+"]
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["vision", "counting", "categories"]
+requires_vision = true
+image_path = "testdata/vision/generated/mixed_objects_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_count_005"
+subcategory = "counting"
+difficulty = "hard"
+type = "single"
+prompt = "Count the total number of individual items on the table in this image. Include partially hidden items."
+expected_answer = ""
+scoring_method = "numeric_tolerance"
+scoring_keywords = []
+expected_patterns = ["\\d+"]
+pass_threshold = 0.4
+max_tokens = 128
+tags = ["vision", "counting", "complex"]
+requires_vision = true
+image_path = "testdata/vision/generated/table_items_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_count_006"
+subcategory = "counting"
+difficulty = "hard"
+type = "single"
+prompt = "How many sides does each shape in this image have? List each shape and its number of sides."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["sides"]
+expected_patterns = ["\\d+\\s*sides"]
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "counting", "shapes"]
+requires_vision = true
+image_path = "testdata/vision/generated/polygons_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Comparison (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "vision_comp_001"
+subcategory = "comparison"
+difficulty = "easy"
+type = "single"
+prompt = "Which of the two objects in this image is larger?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["vision", "comparison", "size"]
+requires_vision = true
+image_path = "testdata/vision/generated/comparison_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_comp_002"
+subcategory = "comparison"
+difficulty = "easy"
+type = "single"
+prompt = "What are the differences between the left image and the right image? List at least 3 differences."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["difference"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["vision", "comparison", "spot_difference"]
+requires_vision = true
+image_path = "testdata/vision/generated/comparison_002.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_comp_003"
+subcategory = "comparison"
+difficulty = "medium"
+type = "single"
+prompt = "Compare the two charts shown in this image. What trends are similar and what trends are different?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["similar", "different", "trend"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "comparison", "charts"]
+requires_vision = true
+image_path = "testdata/vision/generated/charts_compare_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_comp_004"
+subcategory = "comparison"
+difficulty = "medium"
+type = "single"
+prompt = "This image shows two versions of a design (before and after). Describe what changes were made."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["change", "before", "after"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "comparison", "design"]
+requires_vision = true
+image_path = "testdata/vision/generated/design_compare_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_comp_005"
+subcategory = "comparison"
+difficulty = "hard"
+type = "single"
+prompt = "Rank the items in this image from largest to smallest. Explain any cases where the perspective makes it ambiguous."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["largest", "smallest"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "comparison", "ranking"]
+requires_vision = true
+image_path = "testdata/vision/generated/ranking_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "vision_comp_006"
+subcategory = "comparison"
+difficulty = "hard"
+type = "single"
+prompt = "Compare the quality, style, and content of the two pieces of text/writing shown in this image. Which is more professional and why?"
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["professional", "quality"]
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["vision", "comparison", "text_quality"]
+requires_vision = true
+image_path = "testdata/vision/generated/text_compare_001.jpg"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

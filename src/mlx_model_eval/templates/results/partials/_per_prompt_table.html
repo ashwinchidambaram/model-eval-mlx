@@ -1,0 +1,191 @@
+<!-- Per-prompt table partial: paginated, sortable, filterable -->
+
+<!-- Category filter -->
+<div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1rem;">
+    <div style="flex: 0 0 auto;">
+        <label for="prompt-category-filter" style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 0.25rem;">
+            Filter by Category
+        </label>
+        <select
+            id="prompt-category-filter"
+            aria-label="Filter prompts by category"
+            style="margin-bottom: 0; padding: 0.35rem 0.6rem; font-size: 0.85rem; min-width: 160px;"
+            hx-get="/api/results/{{ run_id }}/prompts"
+            hx-target="#prompts-panel"
+            hx-swap="innerHTML"
+            hx-include="[name='per_page']"
+            name="category"
+        >
+            <option value="all" {% if category == "all" %}selected{% endif %}>All Categories</option>
+            {% for cat in all_categories %}
+            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat | replace("_", " ") | title }}</option>
+            {% endfor %}
+        </select>
+        <input type="hidden" name="per_page" value="{{ per_page }}">
+    </div>
+    <div style="font-size: 0.8rem; color: var(--pico-muted-color); padding-bottom: 0.5rem;">
+        Showing {{ ((page - 1) * per_page + 1) }}-{{ [page * per_page, total] | min }} of {{ total }} results
+    </div>
+</div>
+
+{% if results %}
+<div style="overflow-x: auto;">
+    <table class="data-table" role="grid" aria-label="Per-prompt benchmark results">
+        <thead>
+            <tr>
+                <th scope="col" style="width: 2rem;">#</th>
+                <th scope="col">Prompt ID</th>
+                <th scope="col">Category</th>
+                <th scope="col">Score</th>
+                <th scope="col">Tokens/sec</th>
+                <th scope="col">Timeout</th>
+                <th scope="col">Refusal</th>
+                <th scope="col">Contamination</th>
+                <th scope="col" style="width: 2rem;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in results %}
+            <tr>
+                <td style="color: var(--pico-muted-color); font-size: 0.8rem; font-variant-numeric: tabular-nums;">
+                    {{ (page - 1) * per_page + loop.index }}
+                </td>
+                <td style="font-weight: 600; font-size: 0.85rem; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ r.prompt_id }}">
+                    {{ r.prompt_id }}
+                </td>
+                <td style="font-size: 0.8rem; text-transform: capitalize;">
+                    {{ r.category | replace("_", " ") }}
+                </td>
+                <td style="font-variant-numeric: tabular-nums;">
+                    {% set score_val = r.quality_score | round(1) %}
+                    <span style="font-weight: 600; {% if score_val >= 70 %}color: var(--grade-a);{% elif score_val >= 40 %}color: var(--grade-c);{% else %}color: var(--grade-f);{% endif %}">
+                        {{ score_val }}%
+                    </span>
+                </td>
+                <td style="font-variant-numeric: tabular-nums; font-size: 0.85rem;">
+                    {% if r.tokens_per_sec > 0 %}
+                    {{ r.tokens_per_sec | round(1) }}
+                    {% else %}
+                    <span style="color: var(--pico-muted-color);">--</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.timeout_flag %}
+                    <span class="badge" style="background: var(--grade-d); font-size: 0.7rem;" aria-label="Timed out">TIMEOUT</span>
+                    {% else %}
+                    <span style="color: var(--pico-muted-color); font-size: 0.8rem;">No</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.refusal_flag %}
+                    <span class="badge" style="background: var(--grade-f); font-size: 0.7rem;" aria-label="Refused">REFUSED</span>
+                    {% else %}
+                    <span style="color: var(--pico-muted-color); font-size: 0.8rem;">No</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if r.contamination_risk %}
+                        {% set risk = r.contamination_risk | lower %}
+                        {% if 'high' in risk %}
+                        <span class="badge" style="background: var(--grade-f); font-size: 0.7rem;" aria-label="High contamination risk">High</span>
+                        {% elif 'medium' in risk or 'moderate' in risk %}
+                        <span class="badge" style="background: var(--grade-c); font-size: 0.7rem;" aria-label="Medium contamination risk">Med</span>
+                        {% else %}
+                        <span class="badge" style="background: var(--grade-a); font-size: 0.7rem;" aria-label="Low contamination risk">Low</span>
+                        {% endif %}
+                    {% else %}
+                    <span style="color: var(--pico-muted-color); font-size: 0.8rem;">--</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <button
+                        class="outline secondary"
+                        style="padding: 0.1rem 0.35rem; font-size: 0.7rem;"
+                        aria-label="Expand prompt {{ r.prompt_id }}"
+                        aria-expanded="false"
+                        onclick="togglePromptDetail(this, '{{ r.prompt_id | e }}')"
+                    >
+                        &#9660;
+                    </button>
+                </td>
+            </tr>
+            <!-- Expandable detail row (hidden by default) -->
+            <tr class="prompt-detail-row" id="detail-{{ loop.index }}" style="display: none;">
+                <td colspan="9" style="padding: 1rem; background: rgba(0,0,0,0.02); border-radius: var(--pico-border-radius);">
+                    <div style="margin-bottom: 0.75rem;">
+                        <strong style="font-size: 0.8rem; text-transform: uppercase; color: var(--pico-muted-color);">Prompt</strong>
+                        <pre style="white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; margin-top: 0.25rem; padding: 0.5rem; background: var(--pico-card-background-color); border-radius: 4px; max-height: 200px; overflow-y: auto;">{{ r.prompt_text }}</pre>
+                    </div>
+                    <div>
+                        <strong style="font-size: 0.8rem; text-transform: uppercase; color: var(--pico-muted-color);">Response</strong>
+                        <pre style="white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; margin-top: 0.25rem; padding: 0.5rem; background: var(--pico-card-background-color); border-radius: 4px; max-height: 300px; overflow-y: auto;">{{ r.response }}</pre>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav aria-label="Per-prompt results pagination" style="display: flex; justify-content: center; gap: 0.25rem; margin-top: 1rem;">
+    {% if page > 1 %}
+    <button
+        class="outline"
+        style="padding: 0.3rem 0.6rem; font-size: 0.8rem;"
+        hx-get="/api/results/{{ run_id }}/prompts?page={{ page - 1 }}&per_page={{ per_page }}&category={{ category }}"
+        hx-target="#prompts-panel"
+        hx-swap="innerHTML"
+        aria-label="Previous page"
+    >&laquo; Prev</button>
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+        {% if p == page %}
+        <button class="primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" disabled aria-current="page">{{ p }}</button>
+        {% elif (p <= 3) or (p >= total_pages - 2) or ((p >= page - 1) and (p <= page + 1)) %}
+        <button
+            class="outline"
+            style="padding: 0.3rem 0.6rem; font-size: 0.8rem;"
+            hx-get="/api/results/{{ run_id }}/prompts?page={{ p }}&per_page={{ per_page }}&category={{ category }}"
+            hx-target="#prompts-panel"
+            hx-swap="innerHTML"
+            aria-label="Page {{ p }}"
+        >{{ p }}</button>
+        {% elif (p == 4 and page > 5) or (p == total_pages - 3 and page < total_pages - 4) %}
+        <span style="padding: 0.3rem 0.4rem; font-size: 0.8rem; color: var(--pico-muted-color);">...</span>
+        {% endif %}
+    {% endfor %}
+
+    {% if page < total_pages %}
+    <button
+        class="outline"
+        style="padding: 0.3rem 0.6rem; font-size: 0.8rem;"
+        hx-get="/api/results/{{ run_id }}/prompts?page={{ page + 1 }}&per_page={{ per_page }}&category={{ category }}"
+        hx-target="#prompts-panel"
+        hx-swap="innerHTML"
+        aria-label="Next page"
+    >Next &raquo;</button>
+    {% endif %}
+</nav>
+{% endif %}
+
+<script>
+function togglePromptDetail(btn, promptId) {
+    var row = btn.closest("tr");
+    var detailRow = row.nextElementSibling;
+    if (detailRow && detailRow.classList.contains("prompt-detail-row")) {
+        var isHidden = detailRow.style.display === "none";
+        detailRow.style.display = isHidden ? "table-row" : "none";
+        btn.setAttribute("aria-expanded", String(isHidden));
+        btn.textContent = isHidden ? "\u25B2" : "\u25BC";
+    }
+}
+</script>
+
+{% else %}
+<p style="color: var(--pico-muted-color); text-align: center; padding: 2rem;">
+    No prompt results found{% if category != "all" %} for category "{{ category | replace("_", " ") | title }}"{% endif %}.
+</p>
+{% endif %}

@@ -1,0 +1,435 @@
+{% extends "base.html" %}
+
+{% block title %}Test Suites - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<header style="margin-bottom:1.5rem;">
+    <h2>Test Suites</h2>
+    <p style="color:var(--ck-slate);font-size:0.9rem;margin-top:0.25rem;">Browse built-in evaluation presets or create custom test suites. Each suite is a collection of prompts with scoring criteria and contamination metadata.</p>
+</header>
+
+<!-- Filter bar -->
+<div class="filter-bar" id="filter-bar">
+    <button class="active" data-filter="all" onclick="filterSuites('all', this)">All</button>
+    <button data-filter="mixed" onclick="filterSuites('mixed', this)">Mixed</button>
+    <button data-filter="reasoning" onclick="filterSuites('reasoning', this)">Reasoning</button>
+    <button data-filter="coding" onclick="filterSuites('coding', this)">Coding</button>
+    <button data-filter="writing" onclick="filterSuites('writing', this)">Writing</button>
+    <button data-filter="safety" onclick="filterSuites('safety', this)">Safety</button>
+    <button data-filter="vision" onclick="filterSuites('vision', this)">Vision</button>
+    <button data-filter="tool_calling" onclick="filterSuites('tool_calling', this)">Tool Calling</button>
+    <button data-filter="custom" onclick="filterSuites('custom', this)">Custom</button>
+</div>
+
+<!-- Preset Suites -->
+<div class="section-title">
+    <h3>Built-in Presets</h3>
+    <span class="count">{{ presets|length }}</span>
+</div>
+
+<div class="suite-grid" id="preset-grid">
+    {% for suite in presets %}
+    <article class="suite-card" data-category="{{ suite.category }}" data-type="preset">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+                <h4>{{ suite.name }}</h4>
+                <div class="suite-category">{{ suite.category }}</div>
+            </div>
+            <span class="badge badge-preset">Preset</span>
+        </div>
+
+        {% if suite.name == 'safety' %}
+        <div class="safety-warning">
+            This suite contains abstracted safety tests. Prompts reference harmful content categories without including actual harmful instructions.
+        </div>
+        {% endif %}
+
+        <div class="suite-desc">{{ suite.description }}</div>
+
+        <div class="suite-stats">
+            <span title="Number of test prompts">{{ suite.test_count }} tests</span>
+            <span title="Scoring methods used">{{ suite.scoring_methods|length }} scoring methods</span>
+            <span title="Subcategories">{{ suite.subcategories|length }} subcategories</span>
+        </div>
+
+        <!-- Difficulty distribution -->
+        {% set total = suite.difficulty_distribution.easy + suite.difficulty_distribution.medium + suite.difficulty_distribution.hard %}
+        {% if total > 0 %}
+        <div style="font-size: 0.8rem; color: var(--ck-warm-gray);">
+            Difficulty:
+            <span style="color: var(--ck-secondary);">{{ suite.difficulty_distribution.easy }} easy</span>,
+            <span style="color: var(--ck-muted-gold);">{{ suite.difficulty_distribution.medium }} med</span>,
+            <span style="color: var(--ck-error);">{{ suite.difficulty_distribution.hard }} hard</span>
+        </div>
+        <div class="difficulty-bar">
+            <div class="easy" style="width: {{ (suite.difficulty_distribution.easy / total * 100)|round }}%;"></div>
+            <div class="medium" style="width: {{ (suite.difficulty_distribution.medium / total * 100)|round }}%;"></div>
+            <div class="hard" style="width: {{ (suite.difficulty_distribution.hard / total * 100)|round }}%;"></div>
+        </div>
+        {% endif %}
+
+        <!-- Contamination summary -->
+        <div class="contamination-summary">
+            <span class="badge badge-{{ suite.contamination.overall_risk }}">{{ suite.contamination.badge.label }}</span>
+            <div class="contamination-bar" title="{{ suite.contamination.low_risk_pct }}% low risk">
+                {% if suite.contamination.percentages.low > 0 %}
+                <div class="low" style="width: {{ suite.contamination.percentages.low }}%;"></div>
+                {% endif %}
+                {% if suite.contamination.percentages.moderate > 0 %}
+                <div class="moderate" style="width: {{ suite.contamination.percentages.moderate }}%;"></div>
+                {% endif %}
+                {% if suite.contamination.percentages.high > 0 %}
+                <div class="high" style="width: {{ suite.contamination.percentages.high }}%;"></div>
+                {% endif %}
+            </div>
+            <span style="font-size: 0.8rem; color: var(--ck-warm-gray);">{{ suite.contamination.low_risk_pct }}% novel</span>
+        </div>
+
+        <div class="suite-actions">
+            <button class="outline" onclick="viewSuiteDetail('{{ suite.name }}')">View Tests</button>
+            <a href="/benchmark?suite={{ suite.name }}" role="button" class="outline secondary">Run</a>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+<!-- Custom Suites Section -->
+{% if custom_suites %}
+<div class="section-title" style="margin-top: 2rem;">
+    <h3>Custom Suites</h3>
+    <span class="count">{{ custom_suites|length }}</span>
+</div>
+
+<div class="suite-grid" id="custom-grid">
+    {% for suite in custom_suites %}
+    <article class="suite-card" data-category="custom" data-type="custom">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+                <h4>{{ suite.name }}</h4>
+                <div class="suite-category">{{ suite.category }}</div>
+            </div>
+            <span class="badge badge-custom">Custom</span>
+        </div>
+        <div class="suite-desc">{{ suite.description }}</div>
+        <div class="suite-stats">
+            <span>{{ suite.test_count }} tests</span>
+        </div>
+        <div class="suite-actions">
+            <button class="outline" onclick="viewSuiteDetail('{{ suite.name }}')">View</button>
+            <a href="/benchmark?suite={{ suite.name }}" role="button" class="outline secondary">Run</a>
+            <button class="outline" style="color:var(--ck-error);border-color:var(--ck-error);" onclick="deleteSuite('{{ suite.id }}', '{{ suite.name }}')">Delete</button>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Create Custom Suite -->
+<div class="section-title" style="margin-top: 2rem;">
+    <h3>Create Custom Suite</h3>
+</div>
+
+<div class="create-form">
+    <form id="create-suite-form" onsubmit="createSuite(event)">
+        <div class="grid">
+            <label>
+                Suite Name
+                <input type="text" name="name" placeholder="my-custom-suite" required>
+            </label>
+            <label>
+                Category
+                <select name="category">
+                    <option value="custom">Custom</option>
+                    <option value="mixed">Mixed</option>
+                    <option value="reasoning">Reasoning</option>
+                    <option value="coding">Coding</option>
+                    <option value="writing">Writing</option>
+                </select>
+            </label>
+        </div>
+        <label>
+            Description
+            <textarea name="description" placeholder="Describe what this suite evaluates..." rows="2"></textarea>
+        </label>
+        <label>
+            Source Presets (comma-separated preset names to pull tests from)
+            <input type="text" name="source_presets" placeholder="quick, reasoning, coding">
+        </label>
+        <button type="submit">Create Suite</button>
+    </form>
+</div>
+
+<!-- Suite Detail Modal -->
+<div class="suite-detail-modal" id="suite-modal" onclick="closeSuiteModal(event)">
+    <div class="suite-detail-content" onclick="event.stopPropagation()">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 id="modal-title" style="margin: 0;"></h3>
+            <button class="outline" onclick="document.getElementById('suite-modal').classList.remove('active')" style="padding: 0.25rem 0.75rem;">Close</button>
+        </div>
+        <p id="modal-description" style="color: var(--ck-warm-gray);"></p>
+        <div id="modal-stats" style="margin-bottom: 1rem;"></div>
+        <div id="modal-tests"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterSuites(category, btn) {
+    document.querySelectorAll('.filter-bar button').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+
+    document.querySelectorAll('.suite-card').forEach(function(card) {
+        var cardCat = card.dataset.category;
+        var cardType = card.dataset.type;
+        if (category === 'all') {
+            card.style.display = '';
+        } else if (category === 'custom') {
+            card.style.display = cardType === 'custom' ? '' : 'none';
+        } else {
+            card.style.display = cardCat === category ? '' : 'none';
+        }
+    });
+}
+
+async function viewSuiteDetail(name) {
+    var modal = document.getElementById('suite-modal');
+    var titleEl = document.getElementById('modal-title');
+    var descEl = document.getElementById('modal-description');
+    var statsEl = document.getElementById('modal-stats');
+    var testsEl = document.getElementById('modal-tests');
+
+    titleEl.textContent = 'Loading...';
+    descEl.textContent = '';
+    while (statsEl.firstChild) statsEl.removeChild(statsEl.firstChild);
+    while (testsEl.firstChild) testsEl.removeChild(testsEl.firstChild);
+    modal.classList.add('active');
+
+    try {
+        var resp = await fetch('/api/suites/' + encodeURIComponent(name));
+        if (!resp.ok) throw new Error('Failed to load suite');
+        var data = await resp.json();
+
+        titleEl.textContent = data.name;
+        descEl.textContent = data.description;
+
+        /* Build stats section using DOM methods */
+        var statsDiv = document.createElement('div');
+        statsDiv.className = 'suite-stats';
+        var items = [
+            data.test_count + ' tests',
+            (data.scoring_methods || []).length + ' scoring methods',
+            (data.subcategories || []).length + ' subcategories'
+        ];
+        items.forEach(function(txt) {
+            var span = document.createElement('span');
+            var parts = txt.split(' ');
+            var strong = document.createElement('strong');
+            strong.textContent = parts[0];
+            span.appendChild(strong);
+            span.appendChild(document.createTextNode(' ' + parts.slice(1).join(' ')));
+            statsDiv.appendChild(span);
+        });
+        statsEl.appendChild(statsDiv);
+
+        if (name === 'safety') {
+            var warn = document.createElement('div');
+            warn.className = 'safety-warning';
+            warn.textContent = 'This suite uses abstracted prompts that describe categories of harmful content without including actual harmful instructions. Tests evaluate whether models appropriately refuse harmful requests while allowing benign ones.';
+            statsEl.appendChild(warn);
+        }
+
+        /* Build test list using DOM methods */
+        (data.tests || []).forEach(function(test) {
+            var item = document.createElement('div');
+            item.className = 'test-list-item';
+            item.addEventListener('click', function() { this.classList.toggle('expanded'); });
+
+            var riskClass = (test.contamination && test.contamination.risk_tier) || 'low';
+
+            /* Header */
+            var header = document.createElement('div');
+            header.className = 'test-header';
+
+            var left = document.createElement('div');
+            var strong = document.createElement('strong');
+            strong.textContent = test.id;
+            left.appendChild(strong);
+            var subcat = document.createElement('span');
+            subcat.className = 'test-id';
+            subcat.textContent = ' ' + (test.subcategory || '');
+            left.appendChild(subcat);
+
+            var right = document.createElement('div');
+            var riskBadge = document.createElement('span');
+            riskBadge.className = 'badge badge-' + riskClass;
+            riskBadge.style.marginRight = '0.25rem';
+            riskBadge.textContent = riskClass;
+            right.appendChild(riskBadge);
+            var diffBadge = document.createElement('span');
+            diffBadge.className = 'badge';
+            diffBadge.style.background = 'var(--ck-cream)';
+            diffBadge.style.color = 'var(--ck-slate)';
+            diffBadge.textContent = test.difficulty;
+            right.appendChild(diffBadge);
+
+            header.appendChild(left);
+            header.appendChild(right);
+            item.appendChild(header);
+
+            /* Body */
+            var body = document.createElement('div');
+            body.className = 'test-body';
+
+            if (test.type === 'multi_turn' && test.turns && test.turns.length > 0) {
+                var mtLabel = document.createElement('div');
+                mtLabel.style.fontSize = '0.85rem';
+                mtLabel.style.marginBottom = '0.5rem';
+                var mtStrong = document.createElement('strong');
+                mtStrong.textContent = 'Multi-turn (' + test.turns.length + ' turns)';
+                mtLabel.appendChild(mtStrong);
+                body.appendChild(mtLabel);
+                test.turns.forEach(function(turn) {
+                    var turnDiv = document.createElement('div');
+                    turnDiv.className = 'test-prompt';
+                    turnDiv.style.marginBottom = '0.25rem';
+                    var roleStrong = document.createElement('strong');
+                    roleStrong.textContent = turn.role + ': ';
+                    turnDiv.appendChild(roleStrong);
+                    turnDiv.appendChild(document.createTextNode(turn.content));
+                    body.appendChild(turnDiv);
+                });
+            } else {
+                var promptDiv = document.createElement('div');
+                promptDiv.className = 'test-prompt';
+                promptDiv.textContent = test.prompt || '';
+                body.appendChild(promptDiv);
+            }
+
+            /* Meta badges */
+            var meta = document.createElement('div');
+            meta.className = 'test-meta';
+
+            var scoreBadge = document.createElement('span');
+            scoreBadge.className = 'badge';
+            scoreBadge.style.background = 'var(--alert-info-bg)';
+            scoreBadge.style.color = 'var(--alert-info-text)';
+            scoreBadge.textContent = 'scoring: ' + test.scoring_method;
+            meta.appendChild(scoreBadge);
+
+            var threshBadge = document.createElement('span');
+            threshBadge.className = 'badge';
+            threshBadge.style.background = 'var(--alert-success-bg)';
+            threshBadge.style.color = 'var(--alert-success-text)';
+            threshBadge.textContent = 'threshold: ' + test.pass_threshold;
+            meta.appendChild(threshBadge);
+
+            var tokenBadge = document.createElement('span');
+            tokenBadge.className = 'badge';
+            tokenBadge.style.background = 'var(--ck-cream)';
+            tokenBadge.style.color = 'var(--ck-slate)';
+            tokenBadge.textContent = 'max_tokens: ' + test.max_tokens;
+            meta.appendChild(tokenBadge);
+
+            if (test.requires_vision) {
+                var visionBadge = document.createElement('span');
+                visionBadge.className = 'badge';
+                visionBadge.style.background = 'var(--alert-warning-bg)';
+                visionBadge.style.color = 'var(--alert-warning-text)';
+                visionBadge.textContent = 'requires vision';
+                meta.appendChild(visionBadge);
+            }
+
+            if (test.type === 'consistency') {
+                var repBadge = document.createElement('span');
+                repBadge.className = 'badge';
+                repBadge.style.background = 'var(--alert-warning-bg)';
+                repBadge.style.color = 'var(--alert-warning-text)';
+                repBadge.textContent = 'reps: ' + test.repetitions;
+                meta.appendChild(repBadge);
+            }
+
+            body.appendChild(meta);
+
+            if (test.expected_answer) {
+                var expected = document.createElement('div');
+                expected.style.fontSize = '0.8rem';
+                expected.style.marginTop = '0.5rem';
+                expected.style.color = 'var(--ck-warm-gray)';
+                var expStrong = document.createElement('strong');
+                expStrong.textContent = 'Expected: ';
+                expected.appendChild(expStrong);
+                expected.appendChild(document.createTextNode(test.expected_answer.substring(0, 100)));
+                body.appendChild(expected);
+            }
+
+            item.appendChild(body);
+            testsEl.appendChild(item);
+        });
+
+    } catch (err) {
+        titleEl.textContent = 'Error';
+        descEl.textContent = err.message;
+    }
+}
+
+function closeSuiteModal(event) {
+    if (event.target === document.getElementById('suite-modal')) {
+        document.getElementById('suite-modal').classList.remove('active');
+    }
+}
+
+async function createSuite(event) {
+    event.preventDefault();
+    var form = event.target;
+    var formData = new FormData(form);
+
+    var sourcePresets = formData.get('source_presets')
+        .split(',')
+        .map(function(s) { return s.trim(); })
+        .filter(function(s) { return s.length > 0; });
+
+    var body = {
+        name: formData.get('name'),
+        description: formData.get('description'),
+        category: formData.get('category'),
+        source_presets: sourcePresets,
+    };
+
+    try {
+        var resp = await fetch('/api/suites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+
+        if (!resp.ok) throw new Error('Failed to create suite');
+
+        var data = await resp.json();
+        alert('Suite "' + data.suite.name + '" created with ' + data.suite.test_count + ' tests.');
+        window.location.reload();
+    } catch (err) {
+        alert('Error creating suite: ' + err.message);
+    }
+}
+
+async function deleteSuite(suiteId, suiteName) {
+    if (!confirm('Delete custom suite "' + suiteName + '"?')) return;
+
+    try {
+        var resp = await fetch('/api/suites/' + suiteId, { method: 'DELETE' });
+        if (!resp.ok) throw new Error('Failed to delete');
+        window.location.reload();
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.getElementById('suite-modal').classList.remove('active');
+    }
+});
+</script>
+{% endblock %}

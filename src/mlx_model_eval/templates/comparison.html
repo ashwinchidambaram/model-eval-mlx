@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Compare Models - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<div class="compare-header">
+    <h2>Compare Models</h2>
+</div>
+
+<!-- Run selector form -->
+<article>
+    <header><h4>Select Runs to Compare</h4></header>
+    <div id="run-selector"
+         hx-get="/api/dashboard/run-options"
+         hx-trigger="load"
+         hx-swap="innerHTML"
+         hx-target="#run-selector">
+        <span aria-busy="true">Loading available runs...</span>
+    </div>
+</article>
+
+<!-- Comparison results container -->
+<div id="comparison-container">
+    {% if run_ids %}
+    <div id="comparison-results"
+         hx-get="/api/results/compare/html?runs={{ run_ids }}"
+         hx-trigger="load"
+         hx-swap="innerHTML"
+         hx-target="#comparison-results">
+        <div style="text-align:center;padding:2rem"><span aria-busy="true">Loading comparison data...</span></div>
+    </div>
+    {% else %}
+    <div class="empty-compare">
+        <h3>No runs selected</h3>
+        <p>Select 2 or 3 benchmark runs above to see a detailed side-by-side comparison with statistical significance testing.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+function startComparison() {
+    var selects = document.querySelectorAll(".run-select");
+    var ids = [];
+    selects.forEach(function(sel) {
+        if (sel.value) ids.push(sel.value);
+    });
+    if (ids.length < 2) {
+        alert("Please select at least 2 runs to compare.");
+        return;
+    }
+    var unique = [...new Set(ids)];
+    if (unique.length < 2) {
+        alert("Please select different runs to compare.");
+        return;
+    }
+    var runParam = unique.join(",");
+    history.replaceState(null, "", "/compare?runs=" + runParam);
+
+    var container = document.getElementById("comparison-container");
+    while (container.firstChild) container.removeChild(container.firstChild);
+    var resultsDiv = document.createElement("div");
+    resultsDiv.id = "comparison-results";
+    resultsDiv.setAttribute("hx-get", "/api/results/compare/html?runs=" + runParam);
+    resultsDiv.setAttribute("hx-trigger", "load");
+    resultsDiv.setAttribute("hx-swap", "innerHTML");
+    resultsDiv.setAttribute("hx-target", "#comparison-results");
+    var loading = document.createElement("div");
+    loading.style.textAlign = "center";
+    loading.style.padding = "2rem";
+    var spinner = document.createElement("span");
+    spinner.setAttribute("aria-busy", "true");
+    spinner.textContent = "Loading comparison data...";
+    loading.appendChild(spinner);
+    resultsDiv.appendChild(loading);
+    container.appendChild(resultsDiv);
+    htmx.process(container);
+}
+
+function addRunSelector() {
+    var container = document.getElementById("extra-selectors");
+    if (!container) return;
+    var count = document.querySelectorAll(".run-select").length;
+    if (count >= 3) return;
+    var template = document.getElementById("run-select-template");
+    if (template) {
+        var clone = template.content.cloneNode(true);
+        var label = clone.querySelector("label");
+        if (label) label.textContent = "Run " + String.fromCharCode(65 + count);
+        container.appendChild(clone);
+    }
+}
+
+/* Render charts once comparison data loads */
+document.body.addEventListener("htmx:afterSettle", function(event) {
+    if (event.detail.target && event.detail.target.id === "comparison-results") {
+        renderComparisonCharts();
+    }
+});
+
+function renderComparisonCharts() {
+    var radarEl = document.getElementById("radar-chart");
+    if (!radarEl) return;
+
+    var datasetsAttr = radarEl.getAttribute("data-datasets");
+    var labelsAttr = radarEl.getAttribute("data-labels");
+    if (!datasetsAttr || !labelsAttr) return;
+
+    /* CK Labs brand chart colors */
+    var colors = ["#D4745E", "#7BA3B8", "#8B9D83"];
+    var bgColors = ["rgba(212,116,94,0.15)", "rgba(123,163,184,0.15)", "rgba(139,157,131,0.15)"];
+
+    try {
+        var datasets = JSON.parse(datasetsAttr);
+        var labels = JSON.parse(labelsAttr);
+
+        var chartDatasets = datasets.map(function(ds, i) {
+            return {
+                label: ds.label,
+                data: ds.data,
+                borderColor: colors[i % colors.length],
+                backgroundColor: bgColors[i % bgColors.length],
+                pointBackgroundColor: colors[i % colors.length],
+                borderWidth: 2,
+                pointRadius: 4,
+            };
+        });
+
+        new Chart(radarEl.getContext("2d"), {
+            type: "radar",
+            data: { labels: labels, datasets: chartDatasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { stepSize: 20, display: true },
+                        grid: { color: "rgba(44,44,44,0.06)" },
+                        pointLabels: { font: { size: 12, family: "Inter" } }
+                    }
+                },
+                plugins: {
+                    legend: { position: "bottom" }
+                }
+            }
+        });
+    } catch(e) {
+        console.error("Could not render radar chart:", e);
+    }
+
+    /* Bar chart */
+    var barEl = document.getElementById("bar-chart");
+    if (!barEl) return;
+
+    try {
+        var barDatasetsAttr = barEl.getAttribute("data-datasets");
+        var barLabelsAttr = barEl.getAttribute("data-labels");
+        var barDatasets = JSON.parse(barDatasetsAttr);
+        var barLabels = JSON.parse(barLabelsAttr);
+
+        var barChartDatasets = barDatasets.map(function(ds, i) {
+            return {
+                label: ds.label,
+                data: ds.data,
+                backgroundColor: colors[i % colors.length],
+                borderRadius: 4,
+            };
+        });
+
+        new Chart(barEl.getContext("2d"), {
+            type: "bar",
+            data: { labels: barLabels, datasets: barChartDatasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    y: { beginAtZero: true, max: 100, title: { display: true, text: "Score" } }
+                },
+                plugins: {
+                    legend: { position: "bottom" }
+                }
+            }
+        });
+    } catch(e) {
+        console.error("Could not render bar chart:", e);
+    }
+}
+</script>
+{% endblock %}

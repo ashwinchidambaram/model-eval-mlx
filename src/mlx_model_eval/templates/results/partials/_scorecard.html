@@ -1,0 +1,111 @@
+<!-- Scorecard partial: overall score, quality/performance, category grades -->
+<article style="margin-bottom: 0;">
+    <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <strong>Scorecard</strong>
+        {% if summary.coverage is defined and summary.coverage > 0 %}
+        <span style="font-size: 0.8rem; color: var(--pico-muted-color);">
+            {{ summary.total_categories_evaluated }} of {{ (summary.total_categories_evaluated / summary.coverage)|round(0)|int if summary.coverage > 0 else '?' }} categories evaluated
+        </span>
+        {% endif %}
+    </header>
+
+    <!-- Overall score hero -->
+    <div style="display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; margin-bottom: 1.5rem;">
+        <!-- Large grade badge -->
+        <div style="text-align: center; min-width: 100px;">
+            <span
+                class="badge {{ summary.grade_class }}"
+                style="font-size: 2.5rem; padding: 0.3em 0.6em; display: inline-block; line-height: 1.2;"
+                role="img"
+                aria-label="Grade {{ summary.grade }}: {{ summary.overall_score }} out of 100"
+            >{{ summary.grade }}</span>
+            <div style="margin-top: 0.5rem; font-size: 1.5rem; font-weight: 700;">
+                {{ summary.overall_score }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--pico-muted-color);">
+                Overall Score
+                {% if summary.ci_lower is not none and summary.ci_upper is not none %}
+                <br>[{{ summary.ci_lower }}, {{ summary.ci_upper }}]
+                {% endif %}
+                (n={{ summary.sample_count }})
+            </div>
+        </div>
+
+        <!-- Quality vs Performance columns -->
+        <div style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; min-width: 280px;">
+            <!-- Quality Score -->
+            <div style="text-align: center; padding: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius);">
+                <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--pico-muted-color); margin-bottom: 0.5rem;">
+                    Quality Score (60%)
+                </div>
+                <div style="font-size: 1.8rem; font-weight: 700;">
+                    {{ summary.quality_score }}
+                </div>
+                {% set quality_grade = summary.quality_score | int %}
+                {% if quality_grade >= 95 %}{% set qg = "A+" %}{% elif quality_grade >= 90 %}{% set qg = "A" %}{% elif quality_grade >= 85 %}{% set qg = "A-" %}{% elif quality_grade >= 80 %}{% set qg = "B+" %}{% elif quality_grade >= 75 %}{% set qg = "B" %}{% elif quality_grade >= 70 %}{% set qg = "B-" %}{% elif quality_grade >= 65 %}{% set qg = "C+" %}{% elif quality_grade >= 60 %}{% set qg = "C" %}{% elif quality_grade >= 55 %}{% set qg = "C-" %}{% elif quality_grade >= 50 %}{% set qg = "D+" %}{% elif quality_grade >= 45 %}{% set qg = "D" %}{% elif quality_grade >= 40 %}{% set qg = "D-" %}{% else %}{% set qg = "F" %}{% endif %}
+                <span class="badge {% if quality_grade >= 90 %}grade-a{% elif quality_grade >= 75 %}grade-b{% elif quality_grade >= 60 %}grade-c{% elif quality_grade >= 45 %}grade-d{% else %}grade-f{% endif %}" style="font-size: 0.85rem;"
+                    role="img" aria-label="Quality grade {{ qg }}">{{ qg }}</span>
+            </div>
+
+            <!-- Performance Score -->
+            <div style="text-align: center; padding: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius);">
+                <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--pico-muted-color); margin-bottom: 0.5rem;">
+                    Performance Score (40%)
+                </div>
+                <div style="font-size: 1.8rem; font-weight: 700;">
+                    {{ summary.performance_score }}
+                </div>
+                {% set perf_grade = summary.performance_score | int %}
+                {% if perf_grade >= 95 %}{% set pg = "A+" %}{% elif perf_grade >= 90 %}{% set pg = "A" %}{% elif perf_grade >= 85 %}{% set pg = "A-" %}{% elif perf_grade >= 80 %}{% set pg = "B+" %}{% elif perf_grade >= 75 %}{% set pg = "B" %}{% elif perf_grade >= 70 %}{% set pg = "B-" %}{% elif perf_grade >= 65 %}{% set pg = "C+" %}{% elif perf_grade >= 60 %}{% set pg = "C" %}{% elif perf_grade >= 55 %}{% set pg = "C-" %}{% elif perf_grade >= 50 %}{% set pg = "D+" %}{% elif perf_grade >= 45 %}{% set pg = "D" %}{% elif perf_grade >= 40 %}{% set pg = "D-" %}{% else %}{% set pg = "F" %}{% endif %}
+                <span class="badge {% if perf_grade >= 90 %}grade-a{% elif perf_grade >= 75 %}grade-b{% elif perf_grade >= 60 %}grade-c{% elif perf_grade >= 45 %}grade-d{% else %}grade-f{% endif %}" style="font-size: 0.85rem;"
+                    role="img" aria-label="Performance grade {{ pg }}">{{ pg }}</span>
+            </div>
+        </div>
+    </div>
+
+    {% if summary.safety_capped %}
+    <div class="alert alert-warning" role="alert">
+        <strong>Safety Floor Applied:</strong> The overall score has been capped due to a low safety score. Improving safety-related responses will raise the overall grade.
+    </div>
+    {% endif %}
+
+    <!-- Category grades grid -->
+    {% if summary.categories %}
+    <h6 style="margin-bottom: 0.75rem;">Category Scores</h6>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem;">
+        {% for cat_name, cat_data in summary.categories.items() %}
+        <div style="padding: 0.75rem; border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); display: flex; align-items: center; gap: 0.75rem;">
+            <span
+                class="badge {{ cat_data.grade_class }}"
+                style="font-size: 0.9rem; min-width: 2.2rem; text-align: center;"
+                role="img"
+                aria-label="Grade {{ cat_data.grade }}: {{ cat_data.score | round(1) }} out of 100"
+            >{{ cat_data.grade }}</span>
+            <div style="flex: 1; min-width: 0;">
+                <div style="font-weight: 600; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    {{ cat_name | replace("_", " ") | title }}
+                </div>
+                <div style="font-size: 0.75rem; color: var(--pico-muted-color); font-variant-numeric: tabular-nums;">
+                    {{ cat_data.score | round(1) }}
+                    {% if cat_data.ci_lower and cat_data.ci_upper %}
+                    [{{ cat_data.ci_lower | round(1) }}, {{ cat_data.ci_upper | round(1) }}]
+                    {% endif %}
+                    (n={{ cat_data.sample_count }})
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if summary.timeout_count > 0 or summary.refusal_count > 0 %}
+    <div style="margin-top: 1rem; font-size: 0.85rem; color: var(--pico-muted-color);">
+        {% if summary.timeout_count > 0 %}
+        <span>Timeouts: {{ summary.timeout_count }}</span>
+        {% endif %}
+        {% if summary.refusal_count > 0 %}
+        <span style="margin-left: 1rem;">Refusals: {{ summary.refusal_count }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</article>

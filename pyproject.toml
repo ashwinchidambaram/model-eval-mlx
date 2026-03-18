@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mlx-model-eval"
+version = "0.1.0"
+description = "A lightweight web GUI to evaluate MLX models on Apple Silicon performance and response quality"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [
+    { name = "Ashwin Chidambaram" }
+]
+keywords = ["mlx", "apple-silicon", "llm", "benchmark", "evaluation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.9",
+    "mlx-lm>=0.22.0",
+    "mlx-vlm>=0.1.0",
+    "huggingface-hub>=0.20.0",
+    "aiosqlite>=0.20.0",
+    "psutil>=6.0.0",
+    "pydantic-settings>=2.5.0",
+    "jsonschema>=4.23.0",
+    "httpx>=0.27.0",
+    "scipy>=1.14.0",
+    "numpy>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.6.0",
+    "pyright>=1.1.380",
+]
+
+[project.scripts]
+mlx-model-eval = "mlx_model_eval.__main__:main"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

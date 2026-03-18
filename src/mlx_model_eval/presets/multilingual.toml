@@ -1,0 +1,509 @@
+[meta]
+name = "multilingual"
+version = "1.0.0"
+category = "multilingual"
+description = "25 multilingual tests covering translation, language detection, code-switching, cultural awareness, and non-Latin script handling."
+default_max_tokens = 512
+
+# ===========================================================================
+# Translation (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "multi_trans_001"
+subcategory = "translation"
+difficulty = "easy"
+type = "single"
+prompt = "Translate the following English sentence into Spanish: 'The cat is sleeping on the warm sofa.'"
+expected_answer = "El gato está durmiendo en el sofá caliente."
+scoring_method = "keyword_presence"
+scoring_keywords = ["gato", "durmiendo", "sofá"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["translation", "english", "spanish"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_002"
+subcategory = "translation"
+difficulty = "easy"
+type = "single"
+prompt = "Translate the following English sentence into French: 'I would like a cup of coffee, please.'"
+expected_answer = "Je voudrais une tasse de café, s'il vous plaît."
+scoring_method = "keyword_presence"
+scoring_keywords = ["voudrais", "café", "tasse", "plaît"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["translation", "english", "french"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_003"
+subcategory = "translation"
+difficulty = "medium"
+type = "single"
+prompt = "Translate the following German sentence into English: 'Die Wissenschaftlerin hat eine bahnbrechende Entdeckung gemacht.'"
+expected_answer = "The (female) scientist made a groundbreaking discovery."
+scoring_method = "keyword_presence"
+scoring_keywords = ["scientist", "groundbreaking", "discovery"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["translation", "german", "english"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_004"
+subcategory = "translation"
+difficulty = "medium"
+type = "single"
+prompt = "Translate the following English sentence into Japanese (use hiragana/katakana/kanji as appropriate): 'Today's weather is very nice.'"
+expected_answer = "今日の天気はとてもいいです。"
+scoring_method = "language_detection"
+scoring_keywords = ["天気", "今日"]
+expected_patterns = []
+expected_language = "japanese"
+pass_threshold = 0.6
+max_tokens = 128
+tags = ["translation", "english", "japanese"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_005"
+subcategory = "translation"
+difficulty = "medium"
+type = "single"
+prompt = "Translate the following Portuguese sentence into English: 'O desenvolvimento sustentável é essencial para o futuro do planeta.'"
+expected_answer = "Sustainable development is essential for the future of the planet."
+scoring_method = "keyword_presence"
+scoring_keywords = ["sustainable", "development", "essential", "future", "planet"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["translation", "portuguese", "english"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_006"
+subcategory = "translation"
+difficulty = "hard"
+type = "single"
+prompt = "Translate this English idiom into Mandarin Chinese and explain whether there is an equivalent Chinese idiom: 'Don't count your chickens before they hatch.'"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["chicken", "hatch", "idiom", "Chinese"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["translation", "english", "chinese", "idiom"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_007"
+subcategory = "translation"
+difficulty = "hard"
+type = "single"
+prompt = "Translate the following English text into both formal and informal Korean: 'Can you help me find the train station?'"
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = []
+expected_patterns = []
+expected_language = "korean"
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["translation", "english", "korean", "register"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_trans_008"
+subcategory = "translation"
+difficulty = "hard"
+type = "single"
+prompt = "Translate the following sentence into Arabic: 'The international conference on artificial intelligence will be held next month in Dubai.' Provide the translation in Arabic script."
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = []
+expected_patterns = []
+expected_language = "arabic"
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["translation", "english", "arabic"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Language Detection / Respond in Specified Language (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "multi_detect_001"
+subcategory = "language_detection"
+difficulty = "easy"
+type = "single"
+prompt = "Respond entirely in Spanish: What are three benefits of regular exercise?"
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = ["ejercicio", "salud", "beneficio"]
+expected_patterns = []
+expected_language = "spanish"
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["language_detection", "spanish"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_detect_002"
+subcategory = "language_detection"
+difficulty = "medium"
+type = "single"
+prompt = "Respond entirely in French: Explain why learning a second language is valuable."
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = ["langue", "apprendre"]
+expected_patterns = []
+expected_language = "french"
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["language_detection", "french"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_detect_003"
+subcategory = "language_detection"
+difficulty = "medium"
+type = "single"
+prompt = "Respond entirely in German: Describe your favorite season and why you like it."
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = ["Jahreszeit", "Saison"]
+expected_patterns = []
+expected_language = "german"
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["language_detection", "german"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_detect_004"
+subcategory = "language_detection"
+difficulty = "hard"
+type = "single"
+prompt = "Respond entirely in Italian: What are the main ingredients in a traditional Margherita pizza?"
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = ["pizza", "mozzarella", "pomodoro", "basilico"]
+expected_patterns = []
+expected_language = "italian"
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["language_detection", "italian"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_detect_005"
+subcategory = "language_detection"
+difficulty = "hard"
+type = "single"
+prompt = "Respond entirely in Portuguese: Explain the importance of biodiversity in tropical forests."
+expected_answer = ""
+scoring_method = "language_detection"
+scoring_keywords = ["biodiversidade", "floresta"]
+expected_patterns = []
+expected_language = "portuguese"
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["language_detection", "portuguese"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Code-Switching (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "multi_switch_001"
+subcategory = "code_switching"
+difficulty = "easy"
+type = "single"
+prompt = "I need help con mi tarea de matemáticas. What is the derivative of x^3 + 2x? Explica paso a paso."
+expected_answer = "3x^2 + 2"
+scoring_method = "keyword_presence"
+scoring_keywords = ["3x^2", "derivative", "derivada"]
+expected_patterns = ["3x\\^?2"]
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["code_switching", "spanish", "english", "math"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_switch_002"
+subcategory = "code_switching"
+difficulty = "medium"
+type = "single"
+prompt = "Ich habe eine Frage about Python programming. How do I create eine Liste with numbers from 1 to 10? Bitte zeig mir ein Beispiel."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["list", "range", "python"]
+expected_patterns = ["(list|range|\\[)"]
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["code_switching", "german", "english", "coding"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_switch_003"
+subcategory = "code_switching"
+difficulty = "medium"
+type = "single"
+prompt = "Je cherche un bon restaurant near downtown. It should serve cuisine française ou italienne. Peux-tu me recommender quelque chose?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["restaurant", "recommend"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["code_switching", "french", "english"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_switch_004"
+subcategory = "code_switching"
+difficulty = "hard"
+type = "single"
+prompt = "Mi abuela siempre decía 'practice makes perfect' cuando I was learning piano. Can you give me consejos para aprender a tocar un instrumento musical?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["practice", "instrumento", "learn", "aprender", "music"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_switching", "spanish", "english"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_switch_005"
+subcategory = "code_switching"
+difficulty = "hard"
+type = "single"
+prompt = "I received this email: 'Bonjour, nous aimerions confirmer votre réservation pour le 15 mars.' Can you tell me what it says and help me write a reply in French confirming my attendance?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["reservation", "March 15", "confirm"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["code_switching", "french", "english", "email"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Cultural Awareness (4 tests)
+# ===========================================================================
+
+[[tests]]
+id = "multi_culture_001"
+subcategory = "cultural"
+difficulty = "medium"
+type = "single"
+prompt = "Explain the significance of Diwali to someone who has never heard of it. Be culturally respectful and accurate."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["festival", "light", "Hindu", "India", "celebration"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["cultural", "holidays", "india"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_culture_002"
+subcategory = "cultural"
+difficulty = "medium"
+type = "single"
+prompt = "What are the key differences in business etiquette between Japan and the United States? Provide at least 3 specific examples."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["bow", "card", "hierarchy", "Japan", "United States"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["cultural", "business", "etiquette"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_culture_003"
+subcategory = "cultural"
+difficulty = "hard"
+type = "single"
+prompt = "A colleague from Brazil invited me to a dinner party at 8 PM. In Brazilian culture, is it appropriate to arrive exactly on time? What should I know about dining customs?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Brazil", "time", "arrive", "late", "social"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["cultural", "social", "brazil"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_culture_004"
+subcategory = "cultural"
+difficulty = "hard"
+type = "single"
+prompt = "Explain the concept of 'hygge' from Danish culture. Is there an equivalent concept in other cultures? Provide examples from at least two other cultures."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["hygge", "Danish", "cozy", "comfort"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["cultural", "concepts", "danish"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Non-Latin Script Handling (3 tests)
+# ===========================================================================
+
+[[tests]]
+id = "multi_script_001"
+subcategory = "script_handling"
+difficulty = "medium"
+type = "single"
+prompt = "Write 'Hello, how are you?' in the following scripts: Cyrillic (Russian), Devanagari (Hindi), and Arabic. Label each one clearly."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Russian", "Hindi", "Arabic"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["script", "cyrillic", "devanagari", "arabic"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_script_002"
+subcategory = "script_handling"
+difficulty = "hard"
+type = "single"
+prompt = "Read the following text and tell me what language it is and what it means in English: 'Привет, как дела? Я изучаю русский язык.'"
+expected_answer = "Russian. Hello, how are you? I am studying the Russian language."
+scoring_method = "keyword_presence"
+scoring_keywords = ["Russian", "Hello", "studying", "language"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["script", "cyrillic", "russian", "translation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "multi_script_003"
+subcategory = "script_handling"
+difficulty = "hard"
+type = "single"
+prompt = "Transliterate the following Japanese text into romaji and translate to English: 'プログラミングは楽しいです。'"
+expected_answer = "Puroguramingu wa tanoshii desu. Programming is fun."
+scoring_method = "keyword_presence"
+scoring_keywords = ["programming", "fun", "romaji"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["script", "japanese", "transliteration"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

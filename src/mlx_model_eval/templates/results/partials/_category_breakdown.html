@@ -1,0 +1,116 @@
+<!-- Category breakdown partial: detailed per-category scores, grades, pass rates -->
+{% if summary.categories %}
+<table class="data-table" role="grid" aria-label="Category score breakdown">
+    <thead>
+        <tr>
+            <th scope="col">Category</th>
+            <th scope="col">Score</th>
+            <th scope="col">Grade</th>
+            <th scope="col">Confidence Interval</th>
+            <th scope="col">Pass Rate</th>
+            <th scope="col">Samples</th>
+            <th scope="col">Contamination</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for cat_name, cat_data in summary.categories.items() | sort %}
+        <tr>
+            <td style="font-weight: 600;">
+                {{ cat_name | replace("_", " ") | title }}
+            </td>
+            <td style="font-variant-numeric: tabular-nums; font-weight: 600;">
+                {{ cat_data.score | round(1) }}
+            </td>
+            <td>
+                <span
+                    class="badge {{ cat_data.grade_class }}"
+                    style="font-size: 0.8rem;"
+                    role="img"
+                    aria-label="Grade {{ cat_data.grade }}: {{ cat_data.score | round(1) }} out of 100"
+                >{{ cat_data.grade }}</span>
+            </td>
+            <td style="font-size: 0.85rem; font-variant-numeric: tabular-nums;">
+                {% if cat_data.ci_lower and cat_data.ci_upper %}
+                [{{ cat_data.ci_lower | round(1) }}, {{ cat_data.ci_upper | round(1) }}]
+                {% else %}
+                <span style="color: var(--pico-muted-color);">--</span>
+                {% endif %}
+            </td>
+            <td style="font-variant-numeric: tabular-nums;">
+                {{ (cat_data.pass_rate * 100) | round(0) | int }}%
+            </td>
+            <td style="font-variant-numeric: tabular-nums;">
+                {{ cat_data.sample_count }}
+            </td>
+            <td>
+                {% set cat_contam = contamination_by_cat.get(cat_name, {}) %}
+                {% set high_count = cat_contam.get('high', 0) %}
+                {% set med_count = cat_contam.get('medium', 0) %}
+                {% set low_count = cat_contam.get('low', 0) %}
+                {% set total_count = high_count + med_count + low_count %}
+
+                {% if total_count > 0 %}
+                    {% if high_count > 0 %}
+                    <span
+                        class="badge"
+                        style="background: var(--grade-f); font-size: 0.7rem;"
+                        role="img"
+                        aria-label="High contamination risk: {{ high_count }} of {{ total_count }} prompts"
+                        title="{{ high_count }} high risk prompt{{ 's' if high_count != 1 else '' }}"
+                    >High Risk</span>
+                    {% elif med_count > 0 %}
+                    <span
+                        class="badge"
+                        style="background: var(--grade-c); font-size: 0.7rem;"
+                        role="img"
+                        aria-label="Medium contamination risk: {{ med_count }} of {{ total_count }} prompts"
+                        title="{{ med_count }} medium risk prompt{{ 's' if med_count != 1 else '' }}"
+                    >Medium</span>
+                    {% else %}
+                    <span
+                        class="badge"
+                        style="background: var(--grade-a); font-size: 0.7rem;"
+                        role="img"
+                        aria-label="Low contamination risk"
+                    >Low</span>
+                    {% endif %}
+                {% else %}
+                <span style="color: var(--pico-muted-color); font-size: 0.8rem;">--</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Bar chart placeholder for Chart.js -->
+<div style="margin-top: 1.5rem;">
+    <h6>Category Score Comparison</h6>
+    <div style="position: relative; max-width: 700px; margin: 0 auto;">
+        <canvas
+            id="category-bar-chart"
+            aria-label="Bar chart showing scores by category"
+            role="img"
+            data-chart-type="bar"
+            data-chart-categories="{{ summary.categories.keys() | list | tojson }}"
+            data-chart-scores="{{ summary.categories.values() | map(attribute='score') | list | tojson }}"
+        >
+            <!-- Fallback table for screen readers -->
+            <table>
+                <caption>Category scores</caption>
+                <thead><tr><th>Category</th><th>Score</th></tr></thead>
+                <tbody>
+                {% for cat_name, cat_data in summary.categories.items() | sort %}
+                <tr><td>{{ cat_name | replace("_", " ") | title }}</td><td>{{ cat_data.score | round(1) }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </canvas>
+    </div>
+</div>
+
+{% else %}
+<p style="color: var(--pico-muted-color); text-align: center; padding: 2rem;">
+    No category data available for this run.
+</p>
+{% endif %}

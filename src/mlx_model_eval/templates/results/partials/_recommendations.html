@@ -1,0 +1,103 @@
+<!-- Recommendations partial: plain-English guidance for model usage -->
+<article style="margin-bottom: 0;">
+    <header><strong>Recommendations</strong></header>
+
+    <!-- Overall assessment -->
+    <p style="font-size: 1rem; margin-bottom: 1.25rem;">
+        {{ recommendations.assessment }}
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <!-- Best For -->
+        <div>
+            <h6 style="margin-bottom: 0.5rem; color: var(--grade-a);">
+                <span aria-hidden="true" style="margin-right: 0.25rem;">&#10003;</span>
+                Best For
+            </h6>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for item in recommendations.best_for %}
+                <li style="padding: 0.3rem 0; font-size: 0.9rem; display: flex; align-items: flex-start; gap: 0.5rem;">
+                    <span style="color: var(--grade-a); font-weight: 700; flex-shrink: 0;" aria-hidden="true">+</span>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Not Recommended For -->
+        {% if recommendations.not_for %}
+        <div>
+            <h6 style="margin-bottom: 0.5rem; color: var(--grade-f);">
+                <span aria-hidden="true" style="margin-right: 0.25rem;">&#10007;</span>
+                Not Recommended For
+            </h6>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for item in recommendations.not_for %}
+                <li style="padding: 0.3rem 0; font-size: 0.9rem; display: flex; align-items: flex-start; gap: 0.5rem;">
+                    <span style="color: var(--grade-f); font-weight: 700; flex-shrink: 0;" aria-hidden="true">-</span>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Strengths and Weaknesses -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1.25rem;">
+        <!-- Strengths -->
+        {% if recommendations.strengths %}
+        <div>
+            <h6 style="margin-bottom: 0.5rem;">Strengths</h6>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for s in recommendations.strengths %}
+                <li style="padding: 0.35rem 0; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--pico-muted-border-color);">
+                    <span>{{ s.name }}</span>
+                    <span>
+                        <span style="font-weight: 600; margin-right: 0.5rem;">{{ s.score | round(1) }}</span>
+                        <span class="badge {% if s.score >= 90 %}grade-a{% elif s.score >= 75 %}grade-b{% elif s.score >= 60 %}grade-c{% elif s.score >= 45 %}grade-d{% else %}grade-f{% endif %}" style="font-size: 0.75rem;"
+                            role="img" aria-label="Grade {{ s.grade }}">{{ s.grade }}</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Weaknesses -->
+        {% if recommendations.weaknesses %}
+        <div>
+            <h6 style="margin-bottom: 0.5rem;">Areas for Improvement</h6>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for w in recommendations.weaknesses %}
+                <li style="padding: 0.35rem 0; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--pico-muted-border-color);">
+                    <span>{{ w.name }}</span>
+                    <span>
+                        <span style="font-weight: 600; margin-right: 0.5rem;">{{ w.score | round(1) }}</span>
+                        <span class="badge {% if w.score >= 90 %}grade-a{% elif w.score >= 75 %}grade-b{% elif w.score >= 60 %}grade-c{% elif w.score >= 45 %}grade-d{% else %}grade-f{% endif %}" style="font-size: 0.75rem;"
+                            role="img" aria-label="Grade {{ w.grade }}">{{ w.grade }}</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Cautions -->
+    {% if recommendations.cautions %}
+    <div style="margin-top: 1.25rem;">
+        <h6 style="margin-bottom: 0.5rem; color: var(--alert-warning-text);">
+            <span aria-hidden="true" style="margin-right: 0.25rem;">&#9888;</span>
+            Cautions
+        </h6>
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            {% for caution in recommendations.cautions %}
+            <li style="padding: 0.3rem 0; font-size: 0.9rem; color: var(--alert-warning-text);">
+                {{ caution }}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</article>

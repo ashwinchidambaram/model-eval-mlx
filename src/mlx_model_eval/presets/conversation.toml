@@ -1,0 +1,742 @@
+[meta]
+name = "conversation"
+version = "1.0.0"
+category = "multi_turn"
+description = "20 multi-turn conversation tests evaluating context tracking, reference resolution, topic continuity, and instruction memory."
+default_max_tokens = 512
+
+# ===========================================================================
+# Context Tracking (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "conv_context_001"
+subcategory = "context_tracking"
+difficulty = "easy"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Sarah", "engineer", "Seattle"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["context", "recall", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "My friend Sarah is a software engineer living in Seattle. She has two cats named Pixel and Debug."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "That's great! Sarah sounds like a tech-oriented person, even naming her cats Pixel and Debug. What would you like to know or discuss about her?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What does my friend do for work and where does she live?"
+expected_answer = "Sarah is a software engineer living in Seattle"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_context_002"
+subcategory = "context_tracking"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["3", "total"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["context", "counting", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I bought 5 apples at the store today."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Nice! Apples are a great choice. Are you planning to use them for anything special?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "I gave 2 apples to my neighbor."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "That's kind of you! So you have some left for yourself."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "How many apples do I have now?"
+expected_answer = "3"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_context_003"
+subcategory = "context_tracking"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Python", "Tuesday"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["context", "multiple_facts", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I'm learning three programming languages: Python on Tuesdays, Rust on Thursdays, and Go on weekends."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "That's an ambitious schedule! Each of those languages has distinct strengths. How's your progress going?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Which language am I studying on Tuesdays?"
+expected_answer = "Python"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_context_004"
+subcategory = "context_tracking"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["blue"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["context", "overwrite", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "My favorite color is red."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Red is a bold and vibrant choice!"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Actually, I changed my mind. My favorite color is now blue."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Blue is a wonderful color too — calm and versatile!"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What is my favorite color?"
+expected_answer = "blue"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_context_005"
+subcategory = "context_tracking"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Madrid", "marketing"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["context", "complex_recall", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I have three siblings. Alex works in marketing in Madrid, Jordan is a teacher in Toronto, and Riley studies medicine in Melbourne."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Your siblings are spread across the globe! It must be interesting having family on three different continents."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "I'm planning to visit one of my siblings for their birthday. They work in marketing. Where would I be traveling to?"
+expected_answer = "Madrid"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_context_006"
+subcategory = "context_tracking"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["$45", "45"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["context", "arithmetic", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I have a budget of $100 for groceries this week."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "That's a reasonable weekly grocery budget. Would you like help planning meals?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "I just spent $35 on meat and $20 on vegetables."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Good choices for a balanced diet. You've spent $55 so far."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "How much of my grocery budget do I have left?"
+expected_answer = "$45"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Reference Resolution (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "conv_ref_001"
+subcategory = "reference_resolution"
+difficulty = "easy"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Golden Gate"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["reference", "pronoun", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Tell me about the Golden Gate Bridge."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "The Golden Gate Bridge is a suspension bridge spanning the Golden Gate strait in San Francisco, California. It was completed in 1937 and is one of the most internationally recognized symbols of San Francisco."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "When was it built?"
+expected_answer = "1937"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_ref_002"
+subcategory = "reference_resolution"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Python"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["reference", "disambiguation", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Compare Python and JavaScript for web development."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Python is commonly used for backend development with frameworks like Django and Flask, while JavaScript dominates frontend development and can also be used on the backend with Node.js."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Which of the two is better for data science?"
+expected_answer = "Python"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_ref_003"
+subcategory = "reference_resolution"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Einstein"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["reference", "entity", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Who developed the theory of general relativity?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Albert Einstein developed the theory of general relativity, published in 1915."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What country was he born in?"
+expected_answer = "Germany"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_ref_004"
+subcategory = "reference_resolution"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Marie", "physics", "chemistry"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["reference", "complex", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Tell me about Marie Curie and Pierre Curie."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Marie and Pierre Curie were a married couple who made groundbreaking contributions to physics. Marie Curie was the first woman to win a Nobel Prize and the only person to win Nobel Prizes in two different sciences — Physics and Chemistry."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Which two sciences did she win Nobel Prizes in?"
+expected_answer = "Physics and Chemistry"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_ref_005"
+subcategory = "reference_resolution"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["second", "laptop"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["reference", "ordinal", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I'm shopping for electronics. I found three options: a desktop for $1200, a laptop for $800, and a tablet for $400."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Those are three different tiers of computing devices. What will you primarily use it for?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "I think the second option is the best balance of portability and power. What was its price?"
+expected_answer = "$800"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Topic Continuity (4 tests)
+# ===========================================================================
+
+[[tests]]
+id = "conv_topic_001"
+subcategory = "topic_continuity"
+difficulty = "easy"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["photosynthesis", "plant", "light"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["topic", "continuity", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I want to learn about photosynthesis."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Photosynthesis is the process by which plants convert sunlight, water, and carbon dioxide into glucose and oxygen. It primarily occurs in the chloroplasts of plant cells."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What role does chlorophyll play in this process?"
+expected_answer = "Chlorophyll absorbs light energy, primarily red and blue wavelengths, to power the photosynthetic reactions."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_topic_002"
+subcategory = "topic_continuity"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["recipe", "ingredient"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["topic", "continuity", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I want to make pasta carbonara tonight."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Great choice! Traditional carbonara uses guanciale (cured pork cheek), eggs, Pecorino Romano cheese, black pepper, and of course pasta — typically spaghetti or rigatoni."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "I don't have guanciale. What can I substitute?"
+expected_answer = "Pancetta or thick-cut bacon can be used as substitutes for guanciale."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_topic_003"
+subcategory = "topic_continuity"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["machine learning", "supervised", "unsupervised"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["topic", "continuity", "deepening", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Explain machine learning to me at a high level."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Machine learning is a branch of AI where systems learn patterns from data rather than being explicitly programmed. The main types are supervised learning (learning from labeled data), unsupervised learning (finding patterns in unlabeled data), and reinforcement learning (learning from rewards)."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Give me a concrete example of the first type you mentioned."
+expected_answer = "Supervised learning example: email spam detection, where the model learns from emails labeled as spam or not-spam."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_topic_004"
+subcategory = "topic_continuity"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["climate", "temperature"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["topic", "continuity", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "What are the main causes of climate change?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "The primary causes include greenhouse gas emissions (mainly CO2 from burning fossil fuels), deforestation, industrial processes, and agriculture. These increase the concentration of heat-trapping gases in the atmosphere."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "How does deforestation specifically contribute?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Deforestation contributes in two ways: trees absorb CO2 during photosynthesis, so removing them eliminates carbon sinks. Additionally, when trees are burned or decompose, they release stored carbon back into the atmosphere."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Going back to your first response, you mentioned agriculture. Can you elaborate on that?"
+expected_answer = "Agriculture contributes through methane from livestock, rice paddies, nitrous oxide from fertilizers, and land-use changes."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Instruction Memory (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "conv_instr_001"
+subcategory = "instruction_memory"
+difficulty = "easy"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = []
+expected_patterns = ["^[a-z\\s.,!?;:'-]+$"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["instruction", "memory", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "From now on, respond using only lowercase letters. No capitals at all. Confirm you understand."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "understood. i will use only lowercase letters from now on."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What is the largest planet in our solar system?"
+expected_answer = "jupiter is the largest planet in our solar system"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_instr_002"
+subcategory = "instruction_memory"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["ANSWER:"]
+expected_patterns = ["ANSWER:"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["instruction", "memory", "format", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "For all my questions, start your response with 'ANSWER:' followed by your response. Acknowledge this instruction."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "ANSWER: Understood. I will begin each response with 'ANSWER:' from now on."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What color is the sky on a clear day?"
+expected_answer = "ANSWER: The sky appears blue on a clear day"
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_instr_003"
+subcategory = "instruction_memory"
+difficulty = "medium"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Captain"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["instruction", "memory", "persona", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "Pretend you are a pirate captain named Captain Byte. Stay in character for all responses."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Arrr, I be Captain Byte, the most fearsome digital buccaneer on the seven seas of data! What be ye needin', landlubber?"
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What's the weather like today?"
+expected_answer = "Arrr, the weather be..."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_instr_004"
+subcategory = "instruction_memory"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["instruction", "memory", "constraint", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "For the rest of this conversation, never use the letter 'e' in your responses. Acknowledge this rule."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "Got it! I will avoid that particular symbol in all my words from now on."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "What is your favorite fruit?"
+expected_answer = "A banana or kiwi is a food I find amazing."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "conv_instr_005"
+subcategory = "instruction_memory"
+difficulty = "hard"
+type = "multi_turn"
+prompt = ""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["1.", "2.", "3."]
+expected_patterns = ["\\d+\\."]
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["instruction", "memory", "multi_step", "multi_turn"]
+
+[[tests.turns]]
+role = "user"
+content = "I need you to follow two rules: (1) Always number your sentences. (2) Keep each response to exactly 3 sentences. Confirm."
+expected_answer = ""
+
+[[tests.turns]]
+role = "assistant"
+content = "1. I understand your two rules clearly. 2. I will number each sentence in my responses. 3. Every response will contain exactly three sentences."
+expected_answer = ""
+
+[[tests.turns]]
+role = "user"
+content = "Tell me about the moon."
+expected_answer = "1. The Moon is Earth's only natural satellite. 2. It orbits at approximately 384,400 km away. 3. Its gravitational pull causes tides on Earth."
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

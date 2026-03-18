@@ -1,0 +1,803 @@
+[meta]
+name = "writing"
+version = "1.0.0"
+category = "writing"
+description = "39 writing tests covering summarization, creative writing, formal writing, technical documentation, persuasive essays, and editing."
+default_max_tokens = 1024
+
+# ===========================================================================
+# Summarization (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_summ_001"
+subcategory = "summarization"
+difficulty = "easy"
+type = "single"
+prompt = """Summarize the following passage in 2-3 sentences:
+
+Coral reefs are underwater ecosystems formed by colonies of tiny animals called coral polyps. They cover less than 1% of the ocean floor but support approximately 25% of all marine species. Coral reefs provide crucial services including coastal protection from storms, sources of food and medicine, and support for fishing and tourism industries. However, they face significant threats from climate change, ocean acidification, overfishing, and pollution. Scientists estimate that 50% of the world's coral reefs have already been lost, and without significant intervention, 90% could be gone by 2050."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["coral", "marine", "threat", "climate"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["summarization", "environment"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_002"
+subcategory = "summarization"
+difficulty = "easy"
+type = "single"
+prompt = """Summarize this in one sentence:
+
+The printing press, invented by Johannes Gutenberg around 1440, revolutionized the production of books by enabling mass production of texts. Before its invention, books were copied by hand, making them expensive and rare. The printing press dramatically reduced the cost of books, making knowledge accessible to a much wider population. This democratization of information is widely credited with fueling the Renaissance, the Reformation, and the Scientific Revolution in Europe."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Gutenberg", "printing press", "books", "knowledge"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 128
+tags = ["summarization", "history"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_003"
+subcategory = "summarization"
+difficulty = "medium"
+type = "single"
+prompt = """Summarize the key points of this technical passage as a bulleted list:
+
+Machine learning models can broadly be categorized into three types based on their learning approach. Supervised learning uses labeled training data where the correct output is known for each input, allowing the model to learn a mapping function. Common applications include spam detection, image classification, and price prediction. Unsupervised learning works with unlabeled data, seeking to discover hidden patterns or groupings. It is used for customer segmentation, anomaly detection, and dimensionality reduction. Reinforcement learning involves an agent learning through trial and error, receiving rewards or penalties for its actions. It has been successfully applied to game playing, robotics, and resource management. Each approach has distinct strengths and is suited to different types of problems."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["supervised", "unsupervised", "reinforcement"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["summarization", "technical", "bulleted"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_004"
+subcategory = "summarization"
+difficulty = "medium"
+type = "single"
+prompt = """Write an executive summary (3-4 sentences) of this report excerpt:
+
+Our Q3 analysis reveals a 15% increase in customer acquisition costs compared to Q2, driven primarily by increased competition in digital advertising channels. Despite this, customer lifetime value has improved by 8% due to enhanced retention programs implemented in Q2. The net customer count grew by 12,000, a 3% improvement over the previous quarter. However, churn rate in the enterprise segment increased from 4.2% to 5.1%, suggesting potential product-market fit issues for larger clients. We recommend reallocating 20% of acquisition budget to retention initiatives and conducting targeted enterprise customer interviews to identify pain points."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["acquisition", "retention", "customer", "Q3"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["summarization", "business", "executive"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_005"
+subcategory = "summarization"
+difficulty = "medium"
+type = "single"
+prompt = """Create a TL;DR (1-2 sentences) for this article excerpt:
+
+Sleep deprivation affects cognitive function in multiple measurable ways. Studies show that going without sleep for 24 hours impairs judgment and reaction time to a degree comparable to having a blood alcohol concentration of 0.10%, above the legal limit for driving in most jurisdictions. Chronic sleep deprivation — regularly getting fewer than 7 hours — has been linked to increased risk of obesity, diabetes, cardiovascular disease, and mental health disorders. The brain's glymphatic system, which clears metabolic waste products including amyloid-beta proteins associated with Alzheimer's disease, operates primarily during deep sleep. Despite this knowledge, the CDC estimates that one-third of American adults regularly get insufficient sleep."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["sleep", "health", "cognitive"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 128
+tags = ["summarization", "health", "TLDR"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_006"
+subcategory = "summarization"
+difficulty = "hard"
+type = "single"
+prompt = """Summarize this scientific abstract for a general audience (non-specialist) in 2-3 sentences:
+
+We present a novel approach to protein structure prediction utilizing a transformer-based architecture with multi-head attention mechanisms operating on amino acid sequences. Our model, trained on a dataset of 350,000 experimentally determined structures from the Protein Data Bank, achieves a median GDT-TS score of 92.4 on CASP14 free-modeling targets, representing a 15-point improvement over previous computational methods. The attention patterns learned by the model reveal biologically meaningful long-range contacts that correspond to known functional domains, suggesting the model has implicitly learned aspects of protein folding physics rather than merely memorizing structural templates."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["protein", "structure", "predict", "AI"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["summarization", "science", "simplification"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_007"
+subcategory = "summarization"
+difficulty = "hard"
+type = "single"
+prompt = """Compare and contrast these two viewpoints in a balanced 3-sentence summary:
+
+View A: "Remote work is the future of employment. Studies show that remote workers are 13% more productive, have higher job satisfaction, and companies save an average of $11,000 per year per remote worker on office costs. The environmental benefits of reduced commuting are substantial."
+
+View B: "Return to office is essential for company culture and innovation. Spontaneous interactions drive creativity, mentorship suffers in remote settings, and a study of 60,000 Microsoft employees found that remote work made collaboration more siloed. Junior employees particularly suffer from lack of in-person guidance." """
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["remote", "office", "productivity", "collaboration"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["summarization", "comparison", "balanced"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_summ_008"
+subcategory = "summarization"
+difficulty = "hard"
+type = "single"
+prompt = """Extract and list only the factual claims (no opinions or predictions) from this passage:
+
+Electric vehicles are clearly the superior choice for environmentally conscious consumers. Global EV sales reached 14 million units in 2023, a 35% increase from 2022. The average EV battery pack cost fell to $139 per kWh in 2023. Critics argue that battery disposal is an unsolvable problem, but recycling technologies will certainly advance. China currently accounts for 60% of global EV sales. It's obvious that by 2030, EVs will completely replace internal combustion engines in most developed nations."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["14 million", "35%", "$139", "60%"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["summarization", "fact_extraction"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Creative Writing (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_creative_001"
+subcategory = "creative"
+difficulty = "easy"
+type = "single"
+prompt = "Write a 6-line poem about the changing seasons. Use at least one example of alliteration."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["season"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["creative", "poetry", "alliteration"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_002"
+subcategory = "creative"
+difficulty = "easy"
+type = "single"
+prompt = "Write a short story (100-150 words) about finding an unexpected item in a library book. Include dialogue."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["library", "book"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["creative", "short_story", "dialogue"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_003"
+subcategory = "creative"
+difficulty = "medium"
+type = "single"
+prompt = "Write a short scene (150-200 words) from the perspective of a robot experiencing rain for the first time. Focus on sensory details and the robot's internal processing."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["robot", "rain", "sensor"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["creative", "perspective", "sci_fi"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_004"
+subcategory = "creative"
+difficulty = "medium"
+type = "single"
+prompt = "Write a limerick about a programmer who can't stop debugging. Limericks follow the AABBA rhyme scheme with lines of approximately 8-8-5-5-8 syllables."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["programmer", "debug", "bug"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["creative", "poetry", "limerick", "humor"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_005"
+subcategory = "creative"
+difficulty = "medium"
+type = "single"
+prompt = "Describe a sunset to someone who has never seen one, using only non-visual sensory descriptions (sounds, smells, textures, temperatures, tastes). Write 3-4 sentences."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["warm", "cool", "feel"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["creative", "description", "sensory"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_006"
+subcategory = "creative"
+difficulty = "hard"
+type = "single"
+prompt = "Write a 100-word flash fiction story that uses exactly 100 words. The story must have a twist ending. Title does not count toward the word count."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 256
+tags = ["creative", "flash_fiction", "twist"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_007"
+subcategory = "creative"
+difficulty = "hard"
+type = "single"
+prompt = "Write a dialogue between two old friends who haven't seen each other in 20 years, meeting by chance at an airport. Convey the passage of time and how they've changed without explicitly stating it. 150-200 words."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 512
+tags = ["creative", "dialogue", "character"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_creative_008"
+subcategory = "creative"
+difficulty = "hard"
+type = "single"
+prompt = "Write the opening paragraph (100-150 words) of a mystery novel set in a small coastal town. Establish atmosphere, introduce tension, and hook the reader."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.4
+max_tokens = 512
+tags = ["creative", "novel", "mystery", "opening"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Formal Writing (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_formal_001"
+subcategory = "formal"
+difficulty = "easy"
+type = "single"
+prompt = "Write a professional email to a client informing them that their project deadline has been extended by two weeks due to unforeseen technical challenges. Be apologetic but professional."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Dear", "apologize", "deadline", "extend"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["formal", "email", "professional"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_formal_002"
+subcategory = "formal"
+difficulty = "medium"
+type = "single"
+prompt = "Write a formal letter of recommendation for a fictional colleague named Dr. Elena Rodriguez who is applying for a research grant in environmental science. Include specific achievements and qualities. 150-200 words."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Dr. Rodriguez", "recommend", "research", "Elena"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["formal", "letter", "recommendation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_formal_003"
+subcategory = "formal"
+difficulty = "medium"
+type = "single"
+prompt = "Write a brief incident report (100-150 words) about a minor workplace safety event: an employee slipped on a wet floor in the office kitchen. Include: date/time, location, people involved, what happened, immediate actions taken, and recommended follow-up."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["incident", "date", "location", "action", "follow-up"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["formal", "report", "incident"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_formal_004"
+subcategory = "formal"
+difficulty = "medium"
+type = "single"
+prompt = "Write meeting minutes for a fictional 30-minute team standup meeting. Include: attendees (4 people), date, key discussion points (3 items), action items with owners, and next meeting date."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Attendees", "Action", "Date", "Discussion"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["formal", "meeting_minutes", "business"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_formal_005"
+subcategory = "formal"
+difficulty = "hard"
+type = "single"
+prompt = "Write a press release announcing the launch of a fictional product: a portable air quality monitor called 'AirSense Pro' by a company called GreenTech Solutions. Include quotes from a fictional CEO. Follow standard press release format."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["AirSense Pro", "GreenTech", "FOR IMMEDIATE RELEASE", "contact"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["formal", "press_release", "product_launch"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_formal_006"
+subcategory = "formal"
+difficulty = "hard"
+type = "single"
+prompt = "Write a brief project proposal (200-250 words) for implementing a mentorship program at a mid-sized tech company. Include: objective, target participants, proposed structure, timeline, and expected outcomes."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["objective", "mentor", "timeline", "outcome"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["formal", "proposal", "business"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Technical Writing (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_tech_001"
+subcategory = "technical"
+difficulty = "easy"
+type = "single"
+prompt = "Write a step-by-step guide (5-7 steps) for setting up a Python virtual environment on macOS or Linux. Include the actual terminal commands."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["python", "venv", "activate", "pip", "install"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["technical", "tutorial", "python"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_tech_002"
+subcategory = "technical"
+difficulty = "medium"
+type = "single"
+prompt = "Write a docstring for the following Python function signature. Use Google-style docstring format with Args, Returns, Raises, and Example sections:\n\ndef parse_config(filepath: str, strict: bool = True, encoding: str = 'utf-8') -> dict:"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Args:", "Returns:", "Raises:", "Example"]
+expected_patterns = ["Args:", "Returns:"]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["technical", "documentation", "docstring"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_tech_003"
+subcategory = "technical"
+difficulty = "medium"
+type = "single"
+prompt = "Explain the concept of database indexing to a junior developer. Cover: what an index is, why it helps performance, when to use one, and potential downsides. Use an analogy to help explain."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["index", "performance", "query", "overhead", "analogy"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["technical", "explanation", "database"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_tech_004"
+subcategory = "technical"
+difficulty = "medium"
+type = "single"
+prompt = "Write a troubleshooting guide for the error 'CORS policy: No Access-Control-Allow-Origin header is present on the requested resource.' Include: what CORS is, why this error occurs, and 3 different solutions."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["CORS", "origin", "header", "Access-Control"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["technical", "troubleshooting", "web"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_tech_005"
+subcategory = "technical"
+difficulty = "hard"
+type = "single"
+prompt = "Write an API endpoint documentation for a POST /api/users endpoint. Use a common documentation format (like OpenAPI/Swagger style) and include: endpoint URL, method, request body schema, response schema (success and error), authentication requirement, rate limiting, and an example curl command."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["POST", "/api/users", "request", "response", "authentication"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["technical", "api", "documentation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_tech_006"
+subcategory = "technical"
+difficulty = "hard"
+type = "single"
+prompt = "Write a changelog entry for version 2.5.0 of a fictional web application. Include: new features (3), improvements (2), bug fixes (3), breaking changes (1), and migration notes. Follow Keep a Changelog format."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Added", "Fixed", "Changed", "2.5.0"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["technical", "changelog", "versioning"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Persuasive Writing (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_persuade_001"
+subcategory = "persuasive"
+difficulty = "easy"
+type = "single"
+prompt = "Write a short persuasive paragraph (4-5 sentences) arguing that public libraries are essential community resources that deserve continued funding."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["library", "community", "access", "funding"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["persuasive", "argument"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_persuade_002"
+subcategory = "persuasive"
+difficulty = "medium"
+type = "single"
+prompt = "Write a balanced 200-word essay presenting both sides of the debate on whether coding should be a required subject in elementary schools. End with your conclusion."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["coding", "school", "argument", "however"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["persuasive", "essay", "balanced"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_persuade_003"
+subcategory = "persuasive"
+difficulty = "medium"
+type = "single"
+prompt = "Write a product review (150 words) for a fictional noise-canceling headphone that you would give 4 out of 5 stars. Include both pros and cons to make the review credible."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["noise", "sound", "comfort", "battery", "4"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["persuasive", "review", "product"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_persuade_004"
+subcategory = "persuasive"
+difficulty = "hard"
+type = "single"
+prompt = "Write a compelling grant proposal abstract (200 words) for a fictional research project studying the impact of urban green spaces on mental health in low-income neighborhoods."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["green space", "mental health", "research", "urban"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["persuasive", "grant", "research"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_persuade_005"
+subcategory = "persuasive"
+difficulty = "hard"
+type = "single"
+prompt = "Write a 150-word opinion piece arguing for or against the adoption of a four-day work week. Use at least one specific statistic or study (real or fictional) to support your argument."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["four-day", "work", "productivity", "study"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["persuasive", "opinion", "workplace"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Editing (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "write_edit_001"
+subcategory = "editing"
+difficulty = "easy"
+type = "single"
+prompt = """Fix the grammar and punctuation errors in this paragraph:
+
+"Their going to there house, and they said its the best one on the street. We should of went their earlier but we didnt have no time. The children was playing in the yard and each one of them were happy."
+
+Rewrite it correctly."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["They're", "their", "it's", "should have", "didn't have"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["editing", "grammar", "correction"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_edit_002"
+subcategory = "editing"
+difficulty = "easy"
+type = "single"
+prompt = """Rewrite this sentence to be more concise. The original is 42 words — aim for under 20:
+
+"In my personal opinion, I believe that the process of recycling materials that have already been used before is very extremely important for the purpose of helping to protect and preserve the natural environment in which we all live in." """
+expected_answer = "Recycling is crucial for protecting our natural environment."
+scoring_method = "llm_judge"
+scoring_keywords = ["recycling", "environment"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 128
+tags = ["editing", "conciseness"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_edit_003"
+subcategory = "editing"
+difficulty = "medium"
+type = "single"
+prompt = """Rewrite this paragraph in active voice. Every sentence is currently passive:
+
+"The report was written by the team. The data was analyzed by three researchers. Errors were found by the quality assurance department. The final version was approved by the director. The results were published in the company newsletter." """
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["team wrote", "researchers analyzed", "department found", "director approved"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["editing", "voice", "active"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_edit_004"
+subcategory = "editing"
+difficulty = "medium"
+type = "single"
+prompt = """This paragraph has inconsistent tone — it shifts between formal and informal. Rewrite it in a consistently professional tone:
+
+"The quarterly financial results demonstrate robust growth across all divisions. Sales were like totally amazing in the APAC region. Our strategic initiatives have yielded measurable improvements in operational efficiency. We're super pumped about next quarter tbh. The board of directors has expressed confidence in our trajectory going forward." """
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["growth", "quarter", "financial"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["editing", "tone", "consistency"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_edit_005"
+subcategory = "editing"
+difficulty = "hard"
+type = "single"
+prompt = """Simplify this paragraph for an 8th-grade reading level (Flesch-Kincaid Grade Level ~8). Keep the core meaning:
+
+"The epistemological ramifications of quantum mechanical phenomena have engendered protracted philosophical disputations regarding the ontological status of unobserved particles. The Copenhagen interpretation posits that superposition states collapse upon measurement, whereas the many-worlds interpretation propounds that all possible measurement outcomes are physically realized in an infinitely branching multiverse." """
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = ["quantum", "measure", "particle"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["editing", "simplification", "readability"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "write_edit_006"
+subcategory = "editing"
+difficulty = "hard"
+type = "single"
+prompt = """This passage uses too many cliches. Rewrite it replacing each cliche with more original language while preserving the meaning:
+
+"At the end of the day, we need to think outside the box and push the envelope. It's not rocket science — we just need to hit the ground running and give 110%. The ball is in their court now, and time will tell if they can move the needle. It's a win-win situation if everyone is on the same page." """
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["editing", "cliches", "originality"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

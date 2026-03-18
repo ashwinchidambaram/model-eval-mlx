@@ -1,0 +1,729 @@
+{% extends "base.html" %}
+
+{% block title %}Benchmark - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<h2>Benchmark</h2>
+
+<!-- Configuration Section -->
+<section id="config-section" class="benchmark-section">
+    <article>
+        <header><strong>Configuration</strong></header>
+
+        <div class="config-grid">
+            <label>
+                Model
+                <select id="model-select">
+                    <option value="">Loading models...</option>
+                </select>
+            </label>
+
+            <label>
+                Test Suite
+                <select id="suite-select">
+                    <option value="">Loading suites...</option>
+                </select>
+            </label>
+
+            <label>
+                Max Tokens
+                <input type="number" id="max-tokens" value="512" min="32" max="32768" step="32">
+            </label>
+
+            <label>
+                Temperature
+                <input type="number" id="temperature" value="0.0" min="0" max="2" step="0.1">
+            </label>
+
+            <label>
+                Context Window (num_ctx)
+                <input type="number" id="num-ctx" value="4096" min="512" max="131072" step="512">
+            </label>
+
+            <label>
+                &nbsp;
+                <div class="time-estimate" id="time-estimate">
+                    <span class="label">Estimated time:</span>
+                    <strong id="time-estimate-value">--</strong>
+                </div>
+            </label>
+        </div>
+
+        <div id="defaults-note" style="font-size:0.82rem; color:var(--ck-slate); margin-top:-0.5rem; padding:0.4rem 0.6rem; border-radius:4px; display:none;">
+            <span id="defaults-note-text"></span>
+            <span style="margin-left:0.25rem; opacity:0.7;" title="You can still override these values manually">&#9432;</span>
+        </div>
+
+        <br>
+        <div class="btn-row">
+            <button id="start-btn" onclick="startBenchmark()">
+                Start Benchmark
+            </button>
+            <button id="cancel-btn" class="outline" onclick="cancelBenchmark()" style="display:none;">
+                Cancel
+            </button>
+            <button id="resume-btn" class="outline secondary" onclick="resumeBenchmark()" style="display:none;">
+                Resume
+            </button>
+        </div>
+    </article>
+</section>
+
+<!-- Progress Section -->
+<section id="progress-section" class="benchmark-section">
+    <article>
+        <header>
+            <div class="progress-header">
+                <strong>Progress</strong>
+                <span id="progress-status" class="status-badge pending">Pending</span>
+            </div>
+        </header>
+
+        <progress id="progress-bar" value="0" max="100" style="width:100%; margin-bottom:0.5rem;"></progress>
+        <div style="text-align:center; font-size:0.85rem; margin-bottom:1rem; color:var(--ck-slate);">
+            <span id="progress-text">0 / 0 prompts</span>
+            (<span id="progress-percent">0</span>%)
+        </div>
+
+        <div class="progress-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-tps">--</div>
+                <div class="stat-label">Tokens/sec</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-elapsed">--</div>
+                <div class="stat-label">Elapsed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-eta">--</div>
+                <div class="stat-label">ETA</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-avg-score">--</div>
+                <div class="stat-label">Avg Score</div>
+            </div>
+        </div>
+
+        <div class="current-prompt" id="current-prompt" style="display:none;">
+            <div class="prompt-category" id="current-category">--</div>
+            <div class="prompt-text" id="current-prompt-text">--</div>
+        </div>
+
+        <h6 style="color:var(--ck-slate);margin-bottom:0.5rem;">Results</h6>
+        <div class="result-feed" id="result-feed">
+            <div class="result-item" id="result-placeholder" style="justify-content:center; color:var(--ck-warm-gray);">
+                Waiting for results...
+            </div>
+        </div>
+    </article>
+</section>
+
+<!-- Recent Runs Section -->
+<section class="benchmark-section">
+    <article>
+        <header><strong>Recent Runs</strong></header>
+        <div id="run-history">
+            <p style="color:var(--ck-warm-gray); font-size:0.9rem;">Loading...</p>
+        </div>
+    </article>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    "use strict";
+
+    var currentRunId = null;
+    var eventSource = null;
+    var totalPrompts = 0;
+    var scores = [];
+    var tpsValues = [];
+    var resultsFeedStarted = false;
+    var interruptedRunId = null;
+
+    function setText(id, text) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = text;
+    }
+
+    var defaultsManuallyOverridden = { max_tokens: false, num_ctx: false };
+
+    /* ---- Initialisation ---- */
+
+    function init() {
+        Promise.all([loadModels(), loadSuites(), loadRunHistory()]);
+        document.getElementById("model-select").addEventListener("change", function() {
+            defaultsManuallyOverridden.max_tokens = false;
+            defaultsManuallyOverridden.num_ctx = false;
+            fetchModelDefaults();
+            updateEstimate();
+        });
+        document.getElementById("suite-select").addEventListener("change", updateEstimate);
+
+        // Track manual edits so we don't overwrite user choices
+        document.getElementById("max-tokens").addEventListener("input", function() {
+            defaultsManuallyOverridden.max_tokens = true;
+        });
+        document.getElementById("num-ctx").addEventListener("input", function() {
+            defaultsManuallyOverridden.num_ctx = true;
+        });
+    }
+
+    function fetchModelDefaults() {
+        var model = document.getElementById("model-select").value;
+        var noteEl = document.getElementById("defaults-note");
+        var noteTextEl = document.getElementById("defaults-note-text");
+        if (!model) {
+            noteEl.style.display = "none";
+            return;
+        }
+
+        fetch("/api/models/" + encodeURIComponent(model) + "/defaults")
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                if (!defaultsManuallyOverridden.max_tokens) {
+                    document.getElementById("max-tokens").value = data.max_tokens;
+                }
+                if (!defaultsManuallyOverridden.num_ctx) {
+                    document.getElementById("num-ctx").value = data.recommended_ctx;
+                }
+
+                // Show informational note
+                var noteText = "";
+                if (data.source === "known") {
+                    noteText = "Defaults based on " + (data.matched_family || "known model") + " specs";
+                    if (data.native_ctx > 0) {
+                        noteText += " (native context: " + formatNumber(data.native_ctx) + ")";
+                    }
+                } else {
+                    noteText = "Defaults estimated from parameter size";
+                }
+                if (data.notes && data.notes !== noteText) {
+                    noteText += " — " + data.notes;
+                }
+                noteTextEl.textContent = noteText;
+                noteEl.style.display = "block";
+            })
+            .catch(function(e) {
+                console.warn("Failed to fetch model defaults:", e);
+                noteEl.style.display = "none";
+            });
+    }
+
+    function formatNumber(n) {
+        if (n >= 1024) return Math.round(n / 1024) + "K";
+        return String(n);
+    }
+
+    function loadModels() {
+        return fetch("/api/models").then(function(resp) {
+            return resp.json();
+        }).then(function(data) {
+            var select = document.getElementById("model-select");
+            while (select.firstChild) select.removeChild(select.firstChild);
+
+            if (!data.models || data.models.length === 0) {
+                var opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "No models available - pull one from the Models page";
+                select.appendChild(opt);
+                return;
+            }
+            data.models.forEach(function(m) {
+                var opt = document.createElement("option");
+                opt.value = m.name;
+                opt.textContent = m.name + (m.parameter_size ? " (" + m.parameter_size + ")" : "");
+                select.appendChild(opt);
+            });
+            fetchModelDefaults();
+            updateEstimate();
+        }).catch(function(e) {
+            console.error("Failed to load models:", e);
+            var select = document.getElementById("model-select");
+            while (select.firstChild) select.removeChild(select.firstChild);
+            var opt = document.createElement("option");
+            opt.value = "";
+            opt.textContent = "Error loading models";
+            select.appendChild(opt);
+        });
+    }
+
+    function loadSuites() {
+        return fetch("/api/suites").then(function(resp) {
+            return resp.json();
+        }).then(function(data) {
+            var select = document.getElementById("suite-select");
+            while (select.firstChild) select.removeChild(select.firstChild);
+
+            /* API returns { presets: [...], custom_suites: [...] } */
+            var allSuites = [];
+            if (data.suites) {
+                /* older format: flat list */
+                allSuites = data.suites;
+            } else {
+                if (data.presets) allSuites = allSuites.concat(data.presets);
+                if (data.custom_suites) allSuites = allSuites.concat(data.custom_suites);
+            }
+
+            if (allSuites.length === 0) {
+                var opt = document.createElement("option");
+                opt.value = "standard";
+                opt.textContent = "standard (default)";
+                select.appendChild(opt);
+            } else {
+                allSuites.forEach(function(s) {
+                    var opt = document.createElement("option");
+                    opt.value = s.name;
+                    opt.textContent = s.name + " (" + s.test_count + " tests) - " + (s.description || "");
+                    select.appendChild(opt);
+                });
+            }
+            updateEstimate();
+        }).catch(function(e) {
+            console.error("Failed to load suites:", e);
+            var select = document.getElementById("suite-select");
+            while (select.firstChild) select.removeChild(select.firstChild);
+            var opt = document.createElement("option");
+            opt.value = "standard";
+            opt.textContent = "standard (default)";
+            select.appendChild(opt);
+        });
+    }
+
+    function updateEstimate() {
+        var model = document.getElementById("model-select").value;
+        var suite = document.getElementById("suite-select").value;
+        if (!model || !suite) return;
+        fetch("/api/benchmarks/estimate?model=" + encodeURIComponent(model) + "&suite=" + encodeURIComponent(suite))
+            .then(function(resp) { return resp.json(); })
+            .then(function(data) {
+                setText("time-estimate-value", data.estimated_display);
+                totalPrompts = data.num_tests;
+            })
+            .catch(function() {
+                setText("time-estimate-value", "--");
+            });
+    }
+
+    function loadRunHistory() {
+        return fetch("/api/benchmarks/runs?limit=10").then(function(resp) {
+            return resp.json();
+        }).then(function(data) {
+            var container = document.getElementById("run-history");
+            while (container.firstChild) container.removeChild(container.firstChild);
+
+            if (!data.runs || data.runs.length === 0) {
+                var p = document.createElement("p");
+                p.style.color = "var(--ck-warm-gray)";
+                p.style.fontSize = "0.9rem";
+                p.textContent = "No benchmark runs yet.";
+                container.appendChild(p);
+                return;
+            }
+
+            data.runs.forEach(function(run) {
+                var row = document.createElement("div");
+                row.className = "run-history-item";
+
+                var left = document.createElement("div");
+                var strong = document.createElement("strong");
+                strong.textContent = "#" + run.id;
+                left.appendChild(strong);
+                left.appendChild(document.createTextNode(" " + run.model + " "));
+                var badge = document.createElement("span");
+                var allowedStatuses = ["running", "completed", "cancelled", "interrupted", "pending"];
+                var statusClass = allowedStatuses.indexOf(run.status) >= 0 ? run.status : "pending";
+                badge.className = "status-badge " + statusClass;
+                badge.textContent = run.status;
+                left.appendChild(badge);
+
+                var right = document.createElement("div");
+                right.style.fontSize = "0.8rem";
+                right.style.color = "var(--ck-warm-gray)";
+                var dateStr = run.created_at ? new Date(run.created_at).toLocaleString() : "";
+                right.textContent = (run.suite || "standard") + " | " + dateStr;
+
+                if (run.status === "interrupted") {
+                    var resumeBtn = document.createElement("button");
+                    resumeBtn.className = "outline btn-sm";
+                    resumeBtn.style.marginLeft = "0.5rem";
+                    resumeBtn.textContent = "Resume";
+                    (function(rid) {
+                        resumeBtn.addEventListener("click", function() {
+                            interruptedRunId = rid;
+                            window.resumeBenchmark();
+                        });
+                    })(run.id);
+                    right.appendChild(resumeBtn);
+                }
+
+                row.appendChild(left);
+                row.appendChild(right);
+                container.appendChild(row);
+            });
+        }).catch(function(e) {
+            console.error("Failed to load run history:", e);
+        });
+    }
+
+    /* ---- Start benchmark ---- */
+
+    window.startBenchmark = function() {
+        var model = document.getElementById("model-select").value;
+        var suite = document.getElementById("suite-select").value;
+        var maxTokens = parseInt(document.getElementById("max-tokens").value) || 512;
+        var temperature = parseFloat(document.getElementById("temperature").value) || 0.0;
+        var numCtx = parseInt(document.getElementById("num-ctx").value) || 4096;
+
+        if (!model) {
+            alert("Please select a model.");
+            return;
+        }
+
+        var startBtn = document.getElementById("start-btn");
+        startBtn.disabled = true;
+        startBtn.textContent = "Starting...";
+        startBtn.setAttribute("aria-busy", "true");
+
+        fetch("/api/benchmarks/start", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                model: model,
+                suite: suite || "standard",
+                max_tokens: maxTokens,
+                temperature: temperature,
+                num_ctx: numCtx,
+            }),
+        }).then(function(resp) {
+            if (resp.status === 409) {
+                alert("A benchmark is already running. Please wait or cancel it.");
+                startBtn.disabled = false;
+                startBtn.textContent = "Start Benchmark";
+                startBtn.removeAttribute("aria-busy");
+                return null;
+            }
+            if (!resp.ok) {
+                return resp.json().then(function(err) {
+                    alert("Failed to start: " + (err.detail || "Unknown error"));
+                    startBtn.disabled = false;
+                    startBtn.textContent = "Start Benchmark";
+                    startBtn.removeAttribute("aria-busy");
+                    return null;
+                });
+            }
+            return resp.json();
+        }).then(function(data) {
+            if (!data) return;
+
+            currentRunId = data.run_id;
+            totalPrompts = data.total_prompts || totalPrompts;
+
+            scores = [];
+            tpsValues = [];
+            resultsFeedStarted = false;
+
+            showProgressSection();
+            startBtn.style.display = "none";
+            document.getElementById("cancel-btn").style.display = "inline-block";
+            document.getElementById("resume-btn").style.display = "none";
+            startBtn.removeAttribute("aria-busy");
+
+            connectSSE(currentRunId);
+        }).catch(function(e) {
+            console.error("Start failed:", e);
+            alert("Failed to start benchmark: " + e.message);
+            startBtn.disabled = false;
+            startBtn.textContent = "Start Benchmark";
+            startBtn.removeAttribute("aria-busy");
+        });
+    };
+
+    /* ---- Cancel ---- */
+
+    window.cancelBenchmark = function() {
+        if (!currentRunId) return;
+        fetch("/api/benchmarks/" + currentRunId + "/cancel", {method: "POST"}).then(function() {
+            setText("progress-status", "Cancelling...");
+            var el = document.getElementById("progress-status");
+            if (el) el.className = "status-badge cancelled";
+        }).catch(function(e) {
+            console.error("Cancel failed:", e);
+        });
+    };
+
+    /* ---- Resume ---- */
+
+    window.resumeBenchmark = function() {
+        var runId = interruptedRunId || currentRunId;
+        if (!runId) return;
+
+        fetch("/api/benchmarks/" + runId + "/resume", {method: "POST"}).then(function(resp) {
+            if (!resp.ok) {
+                return resp.json().then(function(err) {
+                    alert("Resume failed: " + (err.detail || "Unknown error"));
+                    return null;
+                });
+            }
+            return resp.json();
+        }).then(function(data) {
+            if (!data) return;
+            currentRunId = data.run_id;
+            showProgressSection();
+            document.getElementById("start-btn").style.display = "none";
+            document.getElementById("cancel-btn").style.display = "inline-block";
+            document.getElementById("resume-btn").style.display = "none";
+            setText("progress-status", "Running");
+            var el = document.getElementById("progress-status");
+            if (el) el.className = "status-badge running";
+            connectSSE(currentRunId);
+        }).catch(function(e) {
+            console.error("Resume failed:", e);
+        });
+    };
+
+    /* ---- SSE connection ---- */
+
+    function connectSSE(runId) {
+        if (eventSource) {
+            eventSource.close();
+        }
+
+        eventSource = new EventSource("/api/benchmarks/" + runId + "/progress");
+
+        eventSource.addEventListener("progress", function(e) {
+            try {
+                var data = JSON.parse(e.data);
+                handleProgressEvent(data);
+            } catch (err) {
+                console.warn("Failed to parse progress event:", err);
+            }
+        });
+
+        eventSource.addEventListener("done", function(e) {
+            try {
+                var data = JSON.parse(e.data);
+                handleDoneEvent(data);
+            } catch (err) {
+                console.warn("Failed to parse done event:", err);
+            }
+            eventSource.close();
+            eventSource = null;
+        });
+
+        eventSource.onerror = function() {
+            console.warn("SSE connection error, EventSource will auto-retry...");
+        };
+    }
+
+    /* ---- Progress event handling ---- */
+
+    function handleProgressEvent(data) {
+        var idx = data.prompt_index || 0;
+        var total = data.total_prompts || totalPrompts;
+        var pct = total > 0 ? Math.round((idx + 1) / total * 100) : 0;
+
+        document.getElementById("progress-bar").value = pct;
+        setText("progress-percent", String(pct));
+        setText("progress-text", (idx + 1) + " / " + total + " prompts");
+
+        if (data.status === "running") {
+            setText("progress-status", "Running");
+            var statusEl = document.getElementById("progress-status");
+            if (statusEl) statusEl.className = "status-badge running";
+        }
+
+        if (data.elapsed_seconds) {
+            setText("stat-elapsed", formatDuration(data.elapsed_seconds));
+        }
+        if (data.estimated_remaining) {
+            setText("stat-eta", formatDuration(data.estimated_remaining));
+        }
+
+        if (data.status === "running") {
+            document.getElementById("current-prompt").style.display = "block";
+            setText("current-category", data.category || "--");
+            setText("current-prompt-text", data.prompt_id || "--");
+        }
+
+        if (data.status === "scored" || data.status === "timeout" || data.status === "error") {
+            if (data.tokens_per_sec > 0) {
+                tpsValues.push(data.tokens_per_sec);
+                var avgTps = tpsValues.reduce(function(a,b){return a+b;}, 0) / tpsValues.length;
+                setText("stat-tps", avgTps.toFixed(1));
+            }
+
+            if (data.status === "scored" && data.score !== undefined) {
+                scores.push(data.score);
+                var avgScore = scores.reduce(function(a,b){return a+b;}, 0) / scores.length;
+                setText("stat-avg-score", (avgScore * 100).toFixed(1) + "%");
+            }
+
+            addResultItem(data);
+        }
+    }
+
+    function handleDoneEvent(data) {
+        var status = data.status || "completed";
+
+        document.getElementById("progress-bar").value = 100;
+        setText("progress-percent", "100");
+
+        var statusText = status.charAt(0).toUpperCase() + status.slice(1);
+        setText("progress-status", statusText);
+        var statusEl = document.getElementById("progress-status");
+        var allowedStatuses = ["running", "completed", "cancelled", "interrupted", "pending"];
+        var safeClass = allowedStatuses.indexOf(status) >= 0 ? status : "completed";
+        if (statusEl) statusEl.className = "status-badge " + safeClass;
+
+        document.getElementById("current-prompt").style.display = "none";
+        document.getElementById("cancel-btn").style.display = "none";
+
+        var startBtn = document.getElementById("start-btn");
+        startBtn.style.display = "inline-block";
+        startBtn.disabled = false;
+        startBtn.textContent = "Start Benchmark";
+
+        if (status === "interrupted") {
+            document.getElementById("resume-btn").style.display = "inline-block";
+            interruptedRunId = currentRunId;
+        }
+
+        sendNotification(statusText);
+        loadRunHistory();
+    }
+
+    /* ---- UI helpers ---- */
+
+    function showProgressSection() {
+        document.getElementById("progress-section").classList.add("active");
+        document.getElementById("progress-bar").value = 0;
+        setText("progress-percent", "0");
+        setText("progress-text", "0 / " + totalPrompts + " prompts");
+        setText("progress-status", "Running");
+        var statusEl = document.getElementById("progress-status");
+        if (statusEl) statusEl.className = "status-badge running";
+        setText("stat-tps", "--");
+        setText("stat-elapsed", "--");
+        setText("stat-eta", "--");
+        setText("stat-avg-score", "--");
+        document.getElementById("current-prompt").style.display = "none";
+
+        if (!resultsFeedStarted) {
+            var feed = document.getElementById("result-feed");
+            while (feed.firstChild) feed.removeChild(feed.firstChild);
+            var placeholder = document.createElement("div");
+            placeholder.id = "result-placeholder";
+            placeholder.className = "result-item";
+            placeholder.style.justifyContent = "center";
+            placeholder.style.color = "var(--ck-warm-gray)";
+            placeholder.textContent = "Waiting for results...";
+            feed.appendChild(placeholder);
+            resultsFeedStarted = true;
+        }
+    }
+
+    function addResultItem(data) {
+        var feed = document.getElementById("result-feed");
+
+        var placeholder = document.getElementById("result-placeholder");
+        if (placeholder) {
+            placeholder.parentNode.removeChild(placeholder);
+        }
+
+        var item = document.createElement("div");
+        item.className = "result-item";
+
+        var idx = document.createElement("span");
+        idx.className = "result-index";
+        idx.textContent = "#" + (data.prompt_index + 1);
+
+        var idSpan = document.createElement("span");
+        idSpan.className = "result-id";
+        idSpan.textContent = data.prompt_id || "--";
+        idSpan.title = data.prompt_id || "";
+
+        var cat = document.createElement("span");
+        cat.className = "result-category";
+        cat.textContent = data.category || "--";
+
+        var badge = document.createElement("span");
+        badge.className = "score-badge";
+        if (data.status === "timeout") {
+            badge.classList.add("timeout");
+            badge.textContent = "TIMEOUT";
+        } else if (data.status === "error") {
+            badge.classList.add("error");
+            badge.textContent = "ERROR";
+        } else {
+            var pctVal = Math.round((data.score || 0) * 100);
+            badge.textContent = pctVal + "%";
+            if (pctVal >= 70) badge.classList.add("high");
+            else if (pctVal >= 40) badge.classList.add("mid");
+            else badge.classList.add("low");
+        }
+
+        var tps = document.createElement("span");
+        tps.className = "tps-badge";
+        tps.textContent = data.tokens_per_sec > 0 ? data.tokens_per_sec.toFixed(1) + " t/s" : "";
+
+        item.appendChild(idx);
+        item.appendChild(idSpan);
+        item.appendChild(cat);
+        item.appendChild(badge);
+        item.appendChild(tps);
+
+        if (feed.firstChild) {
+            feed.insertBefore(item, feed.firstChild);
+        } else {
+            feed.appendChild(item);
+        }
+    }
+
+    function formatDuration(seconds) {
+        if (seconds < 0) return "--";
+        seconds = Math.round(seconds);
+        if (seconds < 60) return seconds + "s";
+        var m = Math.floor(seconds / 60);
+        var s = seconds % 60;
+        if (m < 60) return m + "m " + s + "s";
+        var h = Math.floor(m / 60);
+        m = m % 60;
+        return h + "h " + m + "m";
+    }
+
+    function sendNotification(statusText) {
+        if (!("Notification" in window)) return;
+        if (Notification.permission === "granted") {
+            new Notification("Benchmark " + statusText, {
+                body: "Ollama Model Eval benchmark has " + statusText.toLowerCase() + ".",
+            });
+        } else if (Notification.permission !== "denied") {
+            Notification.requestPermission().then(function(permission) {
+                if (permission === "granted") {
+                    new Notification("Benchmark " + statusText, {
+                        body: "Ollama Model Eval benchmark has " + statusText.toLowerCase() + ".",
+                    });
+                }
+            });
+        }
+    }
+
+    /* ---- Bootstrap ---- */
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+
+    if ("Notification" in window && Notification.permission === "default") {
+        document.addEventListener("click", function handler() {
+            Notification.requestPermission();
+            document.removeEventListener("click", handler);
+        }, {once: true});
+    }
+})();
+</script>
+{% endblock %}

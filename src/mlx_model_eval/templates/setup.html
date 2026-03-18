@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Setup - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<article style="max-width:700px;margin:0 auto;">
+    <header style="text-align:center;border-bottom:none;padding-bottom:0;">
+        <svg width="48" height="48" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="margin-bottom:0.75rem;">
+            <path d="M50 10 A40 40 0 0 1 50 90" stroke="#D4745E" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M35 30 L35 70 M35 50 L60 30 M35 50 L60 70" stroke="#D4745E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>Welcome to Ollama Model Eval</h2>
+        <p style="color:var(--ck-slate);font-size:0.9rem;">Let's make sure everything is set up correctly.</p>
+    </header>
+
+    <!-- Step 1: Ollama Connection -->
+    <section id="step-1" class="setup-step">
+        <h3>Step 1: Connect to Ollama</h3>
+        <form id="connection-form" onsubmit="testSetupConnection(event)">
+            <div class="grid">
+                <label>
+                    Ollama URL
+                    <input type="url" name="ollama_host" value="http://localhost:11434"
+                           placeholder="http://localhost:11434"
+                           id="ollama-url-input">
+                </label>
+                <div>
+                    <label>&nbsp;</label>
+                    <button type="submit">Test Connection</button>
+                </div>
+            </div>
+        </form>
+        <div id="connection-spinner" style="display:none;" aria-busy="true">Testing connection...</div>
+        <div id="connection-result"></div>
+    </section>
+
+    <hr style="border-color:var(--ck-cream);">
+
+    <!-- Step 2: Hardware Detection -->
+    <section id="step-2" class="setup-step">
+        <h3>Step 2: Detect Hardware</h3>
+        <p style="color:var(--ck-slate);font-size:0.875rem;">Detect your system's CPU, RAM, GPU, and disk to estimate model compatibility.</p>
+        <button id="btn-detect-hw" class="outline" onclick="detectHardware()">
+            Detect Hardware
+        </button>
+        <div id="hw-spinner" style="display:none;" aria-busy="true">Detecting hardware...</div>
+        <div id="hardware-result"></div>
+    </section>
+
+    <hr style="border-color:var(--ck-cream);">
+
+    <!-- Step 3: Available Models -->
+    <section id="step-3" class="setup-step">
+        <h3>Step 3: Available Models</h3>
+        <p style="color:var(--ck-slate);font-size:0.875rem;">View models currently downloaded in Ollama.</p>
+        <button class="outline" onclick="loadSetupModels()">
+            Load Models
+        </button>
+        <div id="models-spinner" style="display:none;" aria-busy="true">Loading models...</div>
+        <div id="models-result"></div>
+    </section>
+
+    <hr style="border-color:var(--ck-cream);">
+
+    <!-- Step 4: Quick Start -->
+    <section id="step-4" class="setup-step">
+        <h3>Step 4: Ready to Go</h3>
+        <p style="color:var(--ck-slate);font-size:0.875rem;">
+            Once Ollama is connected and you have at least one model, you can run
+            your first benchmark.
+        </p>
+        <div class="grid">
+            <a href="/" role="button">Go to Dashboard</a>
+            <a href="/benchmark" role="button" class="outline">Run a Benchmark</a>
+        </div>
+    </section>
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function formatBytes(bytes) {
+    if (!bytes || bytes === 0) return "0 B";
+    var k = 1024;
+    var sizes = ["B", "KB", "MB", "GB", "TB"];
+    var i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+/* Step 1: Test connection */
+function testSetupConnection(event) {
+    event.preventDefault();
+    var spinner = document.getElementById("connection-spinner");
+    var resultDiv = document.getElementById("connection-result");
+    spinner.style.display = "block";
+    while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+
+    fetch("/api/settings/test-connection", { method: "POST" })
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            spinner.style.display = "none";
+            var alertDiv = document.createElement("div");
+            alertDiv.className = "alert " + (data.success ? "alert-success" : "alert-error");
+            alertDiv.textContent = data.message;
+            resultDiv.appendChild(alertDiv);
+        })
+        .catch(function(err) {
+            spinner.style.display = "none";
+            var alertDiv = document.createElement("div");
+            alertDiv.className = "alert alert-error";
+            alertDiv.textContent = "Connection failed: " + err.message;
+            resultDiv.appendChild(alertDiv);
+        });
+}
+
+/* Step 2: Detect hardware */
+function detectHardware() {
+    var spinner = document.getElementById("hw-spinner");
+    var resultDiv = document.getElementById("hardware-result");
+    spinner.style.display = "block";
+    while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+
+    fetch("/api/hardware")
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            spinner.style.display = "none";
+            var gpu = data.gpu || {};
+
+            var card = document.createElement("article");
+            card.className = "hw-card";
+
+            var row1 = document.createElement("div");
+            row1.className = "grid";
+
+            var cpuDiv = document.createElement("div");
+            cpuDiv.textContent = "CPU: " + (data.cpu_name || "Unknown") + " (" + data.cpu_cores + " cores)";
+            var ramDiv = document.createElement("div");
+            ramDiv.textContent = "RAM: " + formatBytes(data.ram_total) + " total, " + formatBytes(data.ram_available) + " available";
+            row1.appendChild(cpuDiv);
+            row1.appendChild(ramDiv);
+
+            var row2 = document.createElement("div");
+            row2.className = "grid";
+
+            var gpuDiv = document.createElement("div");
+            gpuDiv.textContent = "GPU: " + (gpu.name || "None") + (gpu.is_unified ? " (Unified Memory)" : "");
+            var diskDiv = document.createElement("div");
+            diskDiv.textContent = "Disk: " + formatBytes(data.disk_total) + " total, " + formatBytes(data.disk_free) + " free";
+            row2.appendChild(gpuDiv);
+            row2.appendChild(diskDiv);
+
+            card.appendChild(row1);
+            card.appendChild(row2);
+            resultDiv.appendChild(card);
+        })
+        .catch(function(err) {
+            spinner.style.display = "none";
+            var alertDiv = document.createElement("div");
+            alertDiv.className = "alert alert-error";
+            alertDiv.textContent = "Hardware detection failed: " + err.message;
+            resultDiv.appendChild(alertDiv);
+        });
+}
+
+/* Step 3: Load models */
+function loadSetupModels() {
+    var spinner = document.getElementById("models-spinner");
+    var resultDiv = document.getElementById("models-result");
+    spinner.style.display = "block";
+    while (resultDiv.firstChild) resultDiv.removeChild(resultDiv.firstChild);
+
+    fetch("/api/models")
+        .then(function(resp) { return resp.json(); })
+        .then(function(data) {
+            spinner.style.display = "none";
+            var models = data.models || [];
+
+            if (models.length === 0) {
+                var p = document.createElement("p");
+                p.style.color = "var(--ck-warm-gray)";
+                p.textContent = "No models found. Pull a model using: ollama pull llama3.2:3b";
+                resultDiv.appendChild(p);
+                return;
+            }
+
+            var ul = document.createElement("ul");
+            ul.style.listStyle = "none";
+            ul.style.padding = "0";
+            models.forEach(function(m) {
+                var li = document.createElement("li");
+                li.style.padding = "0.4rem 0";
+                li.style.borderBottom = "1px solid var(--ck-cream)";
+
+                var nameSpan = document.createElement("strong");
+                nameSpan.textContent = m.name;
+                li.appendChild(nameSpan);
+
+                if (m.parameter_size) {
+                    li.appendChild(document.createTextNode(" (" + m.parameter_size + ")"));
+                }
+
+                var sizeSpan = document.createElement("span");
+                sizeSpan.style.color = "var(--ck-warm-gray)";
+                sizeSpan.style.marginLeft = "0.5rem";
+                sizeSpan.style.fontSize = "0.85rem";
+                sizeSpan.textContent = formatBytes(m.size);
+                li.appendChild(sizeSpan);
+
+                ul.appendChild(li);
+            });
+            resultDiv.appendChild(ul);
+
+            var countP = document.createElement("p");
+            countP.style.color = "var(--ck-warm-gray)";
+            countP.style.fontSize = "0.85rem";
+            countP.textContent = models.length + " model" + (models.length !== 1 ? "s" : "") + " available";
+            resultDiv.appendChild(countP);
+        })
+        .catch(function(err) {
+            spinner.style.display = "none";
+            var alertDiv = document.createElement("div");
+            alertDiv.className = "alert alert-error";
+            alertDiv.textContent = "Failed to load models: " + err.message;
+            resultDiv.appendChild(alertDiv);
+        });
+}
+</script>
+{% endblock %}

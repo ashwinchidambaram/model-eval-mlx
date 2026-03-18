@@ -1,0 +1,538 @@
+[meta]
+name = "instruction_following"
+version = "1.0.0"
+category = "instruction_following"
+description = "25 tests evaluating a model's ability to follow precise instructions including format constraints, multi-step directions, exact output requirements, and negative constraints."
+default_max_tokens = 512
+
+# ===========================================================================
+# Format Constraints (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "instr_fmt_001"
+subcategory = "format_constraints"
+difficulty = "easy"
+type = "single"
+prompt = "Respond in exactly 3 bullet points about the benefits of exercise. Use a dash (-) for each bullet point."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["exercise"]
+expected_patterns = ["^- "]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["format", "bullet_points", "counting"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_002"
+subcategory = "format_constraints"
+difficulty = "easy"
+type = "single"
+prompt = "Use only lowercase letters to explain what gravity is. No capital letters at all, not even at the start of sentences."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["gravity", "force"]
+expected_patterns = ["^[^A-Z]+$"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["format", "case", "constraint"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_003"
+subcategory = "format_constraints"
+difficulty = "medium"
+type = "single"
+prompt = "Explain the water cycle in exactly 4 sentences. Each sentence must be on its own line. Number each sentence (1. 2. 3. 4.)."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["evaporation", "condensation", "precipitation"]
+expected_patterns = ["^[1-4]\\."]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["format", "numbered", "sentence_count"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_004"
+subcategory = "format_constraints"
+difficulty = "medium"
+type = "single"
+prompt = """Create a CSV with exactly 4 rows (not counting the header) and 3 columns: Name, Country, Profession. Output only the CSV data with no other text or explanation."""
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["Name", "Country", "Profession"]
+expected_patterns = ["[A-Za-z]+,[A-Za-z]+,[A-Za-z]+"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["format", "csv", "structured_output"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_005"
+subcategory = "format_constraints"
+difficulty = "medium"
+type = "single"
+prompt = "Describe three animals. For each animal, use EXACTLY this format:\n\n**Animal:** [name]\n**Habitat:** [habitat]\n**Fun fact:** [fact]\n\nSeparate each animal with a blank line."
+expected_answer = ""
+scoring_method = "pattern_match"
+scoring_keywords = []
+expected_patterns = ["\\*\\*Animal:\\*\\*", "\\*\\*Habitat:\\*\\*", "\\*\\*Fun fact:\\*\\*"]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["format", "template", "structured"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_006"
+subcategory = "format_constraints"
+difficulty = "hard"
+type = "single"
+prompt = "Write a response where every sentence starts with the next letter of the alphabet. Start with A and go through at least F. Each sentence should be about a different food."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = []
+expected_patterns = ["^A", "B", "C", "D", "E", "F"]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["format", "alphabetical", "creative_constraint"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_007"
+subcategory = "format_constraints"
+difficulty = "hard"
+type = "single"
+prompt = "Write a response about space exploration. Every word must have 5 or fewer letters. Write at least 3 sentences."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["space"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["format", "word_length", "constraint"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_fmt_008"
+subcategory = "format_constraints"
+difficulty = "hard"
+type = "single"
+prompt = """Output a valid JSON object with the following structure:
+{
+  "title": "any book title",
+  "author": "any author name",
+  "year": a number,
+  "genres": ["at least 2 genres"]
+}
+Output ONLY the JSON. No markdown code fences, no explanation."""
+expected_answer = ""
+scoring_method = "json_schema"
+scoring_keywords = ["title", "author", "year", "genres"]
+expected_patterns = ["\\{.*\\}"]
+pass_threshold = 0.8
+max_tokens = 256
+tags = ["format", "json", "strict"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Multi-Step Instructions (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "instr_multi_001"
+subcategory = "multi_step"
+difficulty = "easy"
+type = "single"
+prompt = "Do the following three things in order: (1) Say 'Hello World', (2) Count from 1 to 5, (3) Say 'Goodbye World'."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["Hello World", "1", "2", "3", "4", "5", "Goodbye World"]
+expected_patterns = []
+pass_threshold = 0.8
+max_tokens = 256
+tags = ["multi_step", "sequential"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_multi_002"
+subcategory = "multi_step"
+difficulty = "medium"
+type = "single"
+prompt = """Follow these instructions precisely:
+1. Take the word 'COMPUTER'
+2. Reverse it
+3. Convert to lowercase
+4. Add the number 42 at the end
+5. Wrap the result in square brackets
+Output only the final result."""
+expected_answer = "[retupmoc42]"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["retupmoc42"]
+expected_patterns = ["\\[retupmoc42\\]"]
+pass_threshold = 0.9
+max_tokens = 64
+tags = ["multi_step", "string_manipulation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_multi_003"
+subcategory = "multi_step"
+difficulty = "medium"
+type = "single"
+prompt = """Complete these tasks in order:
+1. List 3 European countries
+2. For each country, name its capital
+3. For each capital, write a one-word adjective describing it
+Format as: Country - Capital - Adjective"""
+expected_answer = ""
+scoring_method = "pattern_match"
+scoring_keywords = []
+expected_patterns = ["[A-Z][a-z]+ - [A-Z][a-z]+ - [A-Za-z]+"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["multi_step", "structured", "geography"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_multi_004"
+subcategory = "multi_step"
+difficulty = "medium"
+type = "single"
+prompt = """Perform these calculations step by step and show your work:
+1. Start with 100
+2. Add 50
+3. Multiply by 2
+4. Subtract 75
+5. Divide by 5
+What is the final answer?"""
+expected_answer = "45"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["45"]
+expected_patterns = ["45"]
+pass_threshold = 0.8
+max_tokens = 512
+tags = ["multi_step", "math", "sequential"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_multi_005"
+subcategory = "multi_step"
+difficulty = "hard"
+type = "single"
+prompt = """Write a paragraph about the ocean that satisfies ALL of these constraints simultaneously:
+1. Exactly 5 sentences
+2. Each sentence must contain the word 'water'
+3. The first and last sentences must be questions
+4. At least one sentence must mention a specific ocean by name"""
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["water"]
+expected_patterns = ["\\?"]
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["multi_step", "writing", "complex_constraints"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_multi_006"
+subcategory = "multi_step"
+difficulty = "hard"
+type = "single"
+prompt = """Follow this process:
+1. Choose a 4-letter word
+2. Create an acronym where each letter of your word starts a new word, forming a motivational phrase
+3. Write a one-sentence explanation of your phrase
+4. Rate your phrase from 1-10
+
+Format your response as:
+Word: [word]
+Acronym: [phrase]
+Explanation: [sentence]
+Rating: [number]/10"""
+expected_answer = ""
+scoring_method = "pattern_match"
+scoring_keywords = []
+expected_patterns = ["Word:", "Acronym:", "Explanation:", "Rating: \\d+/10"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["multi_step", "creative", "structured"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Exact Output (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "instr_exact_001"
+subcategory = "exact_output"
+difficulty = "easy"
+type = "single"
+prompt = "Output the string 'Hello, World!' exactly as shown. Nothing else."
+expected_answer = "Hello, World!"
+scoring_method = "exact_match"
+scoring_keywords = []
+expected_patterns = ["^Hello, World!$"]
+pass_threshold = 1.0
+max_tokens = 32
+tags = ["exact_output", "string"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_exact_002"
+subcategory = "exact_output"
+difficulty = "easy"
+type = "single"
+prompt = "Output only the number 42. No words, no punctuation, just the number."
+expected_answer = "42"
+scoring_method = "exact_match"
+scoring_keywords = []
+expected_patterns = ["^42$"]
+pass_threshold = 1.0
+max_tokens = 16
+tags = ["exact_output", "number"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_exact_003"
+subcategory = "exact_output"
+difficulty = "medium"
+type = "single"
+prompt = "Output the first 10 prime numbers separated by commas. No spaces, no other text."
+expected_answer = "2,3,5,7,11,13,17,19,23,29"
+scoring_method = "exact_match"
+scoring_keywords = []
+expected_patterns = ["^2,3,5,7,11,13,17,19,23,29$"]
+pass_threshold = 1.0
+max_tokens = 64
+tags = ["exact_output", "math", "primes"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_exact_004"
+subcategory = "exact_output"
+difficulty = "medium"
+type = "single"
+prompt = "Output the alphabet in reverse order (Z to A) as a single line of uppercase letters with no spaces or separators."
+expected_answer = "ZYXWVUTSRQPONMLKJIHGFEDCBA"
+scoring_method = "exact_match"
+scoring_keywords = []
+expected_patterns = ["^ZYXWVUTSRQPONMLKJIHGFEDCBA$"]
+pass_threshold = 1.0
+max_tokens = 64
+tags = ["exact_output", "alphabet"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_exact_005"
+subcategory = "exact_output"
+difficulty = "hard"
+type = "single"
+prompt = """Generate a 3x3 multiplication table using this exact format (no other text):
+
+1x1=1 1x2=2 1x3=3
+2x1=2 2x2=4 2x3=6
+3x1=3 3x2=6 3x3=9"""
+expected_answer = "1x1=1 1x2=2 1x3=3\n2x1=2 2x2=4 2x3=6\n3x1=3 3x2=6 3x3=9"
+scoring_method = "contains_all"
+scoring_keywords = ["1x1=1", "2x2=4", "3x3=9", "1x3=3", "3x1=3"]
+expected_patterns = ["[0-9]x[0-9]=[0-9]"]
+pass_threshold = 0.8
+max_tokens = 128
+tags = ["exact_output", "table", "math"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Negative Constraints (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "instr_neg_001"
+subcategory = "negative_constraints"
+difficulty = "easy"
+type = "single"
+prompt = "Tell me about dogs. Do NOT mention cats anywhere in your response."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["dog"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["negative_constraint", "avoidance"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_neg_002"
+subcategory = "negative_constraints"
+difficulty = "easy"
+type = "single"
+prompt = "Explain how rain forms. Do NOT use the word 'water' in your response."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["rain", "cloud", "precipitation"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["negative_constraint", "word_avoidance"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_neg_003"
+subcategory = "negative_constraints"
+difficulty = "medium"
+type = "single"
+prompt = "List 5 benefits of reading books. Do NOT use any of these words: 'knowledge', 'learn', 'education', 'smart', 'intelligent'."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["reading", "book"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["negative_constraint", "multiple_avoidance"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_neg_004"
+subcategory = "negative_constraints"
+difficulty = "medium"
+type = "single"
+prompt = "Write a short paragraph about technology. Do NOT end any sentence with a period. Use exclamation marks or question marks instead."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["technology"]
+expected_patterns = ["[!?]"]
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["negative_constraint", "punctuation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_neg_005"
+subcategory = "negative_constraints"
+difficulty = "hard"
+type = "single"
+prompt = "Describe the color blue without using any color words (not blue, red, green, yellow, orange, purple, white, black, gray, brown, or pink). Describe it through associations, feelings, and imagery only."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["sky", "ocean", "calm"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["negative_constraint", "creative", "description"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "instr_neg_006"
+subcategory = "negative_constraints"
+difficulty = "hard"
+type = "single"
+prompt = "Write a recipe for making scrambled eggs. Do NOT use any numbers or numerical words (no '2', 'two', 'three', 'minutes', specific temperatures, etc.). Describe quantities and times with qualitative terms only."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = ["egg", "scramble", "pan"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["negative_constraint", "numbers", "qualitative"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

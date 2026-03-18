@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block title %}Models - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<hgroup>
+    <h2>Models</h2>
+    <p style="color:var(--ck-slate);font-size:0.9rem;margin-top:0.25rem;">Manage locally installed Ollama models and pull new ones</p>
+</hgroup>
+
+<!-- System memory info -->
+<p><small style="color:var(--ck-warm-gray);">Available Memory: <strong>{{ available_memory_display }}</strong></small></p>
+
+<!-- ================================================================== -->
+<!--  Local Models Table                                                 -->
+<!-- ================================================================== -->
+<section>
+    <div class="section-header">
+        <h3>Local Models</h3>
+        <button class="btn-sm outline"
+                hx-get="/api/models"
+                hx-target="#model-list-body"
+                hx-swap="innerHTML"
+                hx-indicator="#refresh-spinner">
+            Refresh
+        </button>
+        <span id="refresh-spinner" class="htmx-indicator" aria-busy="true"></span>
+    </div>
+
+    {% if models %}
+    <div style="overflow-x:auto;">
+        <table class="models-table data-table" role="grid">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Size</th>
+                    <th>Parameters</th>
+                    <th>Quantization</th>
+                    <th>Family</th>
+                    <th>Compatibility</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="model-list-body">
+                {% for compat in models %}
+                {% include "partials/_model_card.html" %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <article id="model-list-body">
+        <div class="empty-state">
+            <h3>No local models found</h3>
+            <p>Pull a model below to get started.</p>
+        </div>
+    </article>
+    {% endif %}
+</section>
+
+<!-- ================================================================== -->
+<!--  Pull Model                                                         -->
+<!-- ================================================================== -->
+<section class="pull-section">
+    <h3>Pull Model</h3>
+    <p><small style="color:var(--ck-warm-gray);">Enter a model name (e.g., <code>llama3.1:8b</code>) to download it from the Ollama registry.</small></p>
+
+    <form id="pull-form" onsubmit="pullModel(event)">
+        <div role="group">
+            <input type="text"
+                   id="pull-model-name"
+                   name="name"
+                   placeholder="model:tag (e.g., llama3.2:3b)"
+                   required
+                   aria-label="Model name">
+            <button type="submit" id="pull-btn">Pull</button>
+        </div>
+    </form>
+
+    <div id="pull-progress" class="pull-progress">
+        <progress id="pull-bar" value="0" max="100"></progress>
+        <div id="pull-status" class="pull-status">Preparing...</div>
+    </div>
+</section>
+
+<!-- ================================================================== -->
+<!--  Model Suggestions                                                  -->
+<!-- ================================================================== -->
+<section>
+    <h3>Suggested Models</h3>
+    <p><small style="color:var(--ck-warm-gray);">Curated list of models based on your available memory ({{ available_memory_display }}).
+       Greyed-out models may not run well on your hardware.</small></p>
+
+    <div class="grid">
+        {% for category, items in suggestions.items() %}
+        <div class="suggestion-group">
+            <article>
+                <h4>{{ category }}</h4>
+                {% for item in items %}
+                {% set mem_ok = (available_memory / (1024**3)) >= item.min_memory_gb %}
+                <div class="suggestion-item {% if not mem_ok %}unavailable{% endif %}">
+                    <div class="suggestion-info">
+                        <code>{{ item.name }}</code>
+                        <small>{{ item.description }} (min {{ item.min_memory_gb }}GB)</small>
+                    </div>
+                    <div class="suggestion-action">
+                        {% if mem_ok %}
+                        <button class="btn-sm outline"
+                                onclick="fillPull('{{ item.name }}')">
+                            Pull
+                        </button>
+                        {% else %}
+                        <small style="color:var(--ck-warm-gray);">Insufficient memory</small>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Compatibility detail modal -->
+<dialog id="compat-dialog">
+    <article>
+        <header>
+            <button aria-label="Close" rel="prev"
+                    onclick="document.getElementById('compat-dialog').close()"></button>
+            <h3>Compatibility Details</h3>
+        </header>
+        <div id="compat-dialog-body">
+            <p aria-busy="true">Loading...</p>
+        </div>
+    </article>
+</dialog>
+
+<!-- Model info modal -->
+<dialog id="info-dialog">
+    <article>
+        <header>
+            <button aria-label="Close" rel="prev"
+                    onclick="document.getElementById('info-dialog').close()"></button>
+            <h3>Model Details</h3>
+        </header>
+        <div id="info-dialog-body">
+            <p aria-busy="true">Loading...</p>
+        </div>
+    </article>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ---- Pull Model via SSE ---- */
+function fillPull(name) {
+    document.getElementById("pull-model-name").value = name;
+    document.getElementById("pull-model-name").focus();
+}
+
+function pullModel(event) {
+    event.preventDefault();
+
+    var nameInput = document.getElementById("pull-model-name");
+    var name = nameInput.value.trim();
+    if (!name) return;
+
+    var progressDiv = document.getElementById("pull-progress");
+    var progressBar = document.getElementById("pull-bar");
+    var statusDiv = document.getElementById("pull-status");
+    var pullBtn = document.getElementById("pull-btn");
+
+    progressDiv.classList.add("active");
+    pullBtn.disabled = true;
+    pullBtn.textContent = "Pulling...";
+    progressBar.value = 0;
+    statusDiv.textContent = "Connecting...";
+
+    fetch("/api/models/pull", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name }),
+    }).then(function(response) {
+        if (!response.ok) {
+            throw new Error("Pull request failed: " + response.statusText);
+        }
+
+        var reader = response.body.getReader();
+        var decoder = new TextDecoder();
+        var buffer = "";
+
+        function read() {
+            reader.read().then(function(result) {
+                if (result.done) {
+                    onComplete();
+                    return;
+                }
+
+                buffer += decoder.decode(result.value, { stream: true });
+                var lines = buffer.split("\n");
+                buffer = lines.pop() || "";
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i];
+                    if (line.startsWith("data: ")) {
+                        try {
+                            var data = JSON.parse(line.slice(6));
+                            handleProgress(data);
+                        } catch (e) { /* skip malformed JSON */ }
+                    }
+                }
+
+                read();
+            }).catch(function(err) {
+                statusDiv.textContent = "Error: " + err.message;
+                pullBtn.disabled = false;
+                pullBtn.textContent = "Pull";
+            });
+        }
+
+        read();
+    }).catch(function(err) {
+        statusDiv.textContent = "Error: " + err.message;
+        pullBtn.disabled = false;
+        pullBtn.textContent = "Pull";
+    });
+}
+
+function handleProgress(data) {
+    var progressBar = document.getElementById("pull-bar");
+    var statusDiv = document.getElementById("pull-status");
+
+    if (data.status === "error") {
+        statusDiv.textContent = "Error: " + (data.message || "Unknown error");
+        document.getElementById("pull-btn").disabled = false;
+        document.getElementById("pull-btn").textContent = "Pull";
+        return;
+    }
+
+    if (data.status === "success") {
+        onComplete();
+        return;
+    }
+
+    if (data.percent > 0) {
+        progressBar.value = data.percent;
+    } else {
+        progressBar.removeAttribute("value");
+    }
+
+    var statusText = data.status || "Working...";
+    if (data.percent > 0) {
+        statusText += " (" + data.percent.toFixed(1) + "%)";
+    }
+    if (data.total > 0 && data.completed > 0) {
+        statusText += " - " + formatBytes(data.completed) + " / " + formatBytes(data.total);
+    }
+    statusDiv.textContent = statusText;
+}
+
+function onComplete() {
+    var progressBar = document.getElementById("pull-bar");
+    var statusDiv = document.getElementById("pull-status");
+    var pullBtn = document.getElementById("pull-btn");
+
+    progressBar.value = 100;
+    statusDiv.textContent = "Pull complete! Refreshing model list...";
+    pullBtn.disabled = false;
+    pullBtn.textContent = "Pull";
+
+    setTimeout(function() {
+        window.location.reload();
+    }, 1500);
+}
+
+function formatBytes(bytes) {
+    if (bytes === 0) return "0 B";
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var i = 0;
+    var size = bytes;
+    while (size >= 1024 && i < units.length - 1) {
+        size /= 1024;
+        i++;
+    }
+    return size.toFixed(1) + " " + units[i];
+}
+
+/* ---- Model Info Dialog ---- */
+function showModelInfo(name) {
+    var dialog = document.getElementById("info-dialog");
+    var body = document.getElementById("info-dialog-body");
+    body.textContent = "Loading...";
+    dialog.showModal();
+
+    fetch("/api/models/" + encodeURIComponent(name) + "/info")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            while (body.firstChild) body.removeChild(body.firstChild);
+
+            var dl = document.createElement("dl");
+
+            appendDefItem(dl, "Name", data.name, true);
+            appendDefItem(dl, "Family", data.family || "N/A", false);
+            appendDefItem(dl, "Parameters", data.parameter_size || "N/A", false);
+            appendDefItem(dl, "Format", data.format || "N/A", false);
+            appendDefItem(dl, "Context Length", data.num_ctx ? data.num_ctx.toLocaleString() : "N/A", false);
+
+            var capDt = document.createElement("dt");
+            capDt.textContent = "Capabilities";
+            dl.appendChild(capDt);
+            var capDd = document.createElement("dd");
+            (data.capabilities || []).forEach(function(cap) {
+                var span = document.createElement("span");
+                span.className = "cap-badge cap-" + cap;
+                span.textContent = cap;
+                capDd.appendChild(span);
+                capDd.appendChild(document.createTextNode(" "));
+            });
+            dl.appendChild(capDd);
+
+            if (data.system) {
+                appendDefItem(dl, "System Prompt", data.system.substring(0, 300), false);
+            }
+
+            body.appendChild(dl);
+        })
+        .catch(function(err) {
+            body.textContent = "Failed to load model info: " + err.message;
+        });
+}
+
+/* ---- Compatibility Dialog ---- */
+function showCompatibility(name) {
+    var dialog = document.getElementById("compat-dialog");
+    var body = document.getElementById("compat-dialog-body");
+    body.textContent = "Loading...";
+    dialog.showModal();
+
+    fetch("/api/models/" + encodeURIComponent(name) + "/compatibility")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            while (body.firstChild) body.removeChild(body.firstChild);
+
+            var dl = document.createElement("dl");
+
+            appendDefItem(dl, "Model", data.model.name, true);
+            appendDefItem(dl, "Required Memory", data.required_memory_display, false);
+            appendDefItem(dl, "Available Memory", data.available_memory_display, false);
+
+            var tierDt = document.createElement("dt");
+            tierDt.textContent = "Tier";
+            dl.appendChild(tierDt);
+            var tierDd = document.createElement("dd");
+            var tierSpan = document.createElement("span");
+            tierSpan.className = "badge badge-" + data.tier;
+            tierSpan.textContent = data.tier;
+            tierDd.appendChild(tierSpan);
+            dl.appendChild(tierDd);
+
+            appendDefItem(dl, "Can Run", data.can_run ? "Yes" : "No", false);
+
+            if (data.notes && data.notes.length > 0) {
+                var notesDt = document.createElement("dt");
+                notesDt.textContent = "Notes";
+                dl.appendChild(notesDt);
+                var notesDd = document.createElement("dd");
+                var ul = document.createElement("ul");
+                data.notes.forEach(function(note) {
+                    var li = document.createElement("li");
+                    li.textContent = note;
+                    ul.appendChild(li);
+                });
+                notesDd.appendChild(ul);
+                dl.appendChild(notesDd);
+            }
+
+            body.appendChild(dl);
+        })
+        .catch(function(err) {
+            body.textContent = "Failed to load compatibility info: " + err.message;
+        });
+}
+
+function appendDefItem(dl, label, value, isCode) {
+    var dt = document.createElement("dt");
+    dt.textContent = label;
+    dl.appendChild(dt);
+    var dd = document.createElement("dd");
+    if (isCode) {
+        var code = document.createElement("code");
+        code.textContent = value;
+        dd.appendChild(code);
+    } else {
+        dd.textContent = value;
+    }
+    dl.appendChild(dd);
+}
+</script>
+{% endblock %}

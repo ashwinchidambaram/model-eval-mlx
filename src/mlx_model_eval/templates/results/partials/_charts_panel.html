@@ -1,0 +1,187 @@
+<!-- Charts panel partial: Chart.js visualizations (lazy-loaded) -->
+<div id="charts-container" data-chart-payload='{{ chart_data_json }}'>
+
+    <!-- Radar Chart: Category Scores -->
+    <div style="margin-bottom: 2rem;">
+        <h6>Category Scores (Radar)</h6>
+        <div style="position: relative; max-width: 500px; margin: 0 auto;">
+            <canvas
+                id="radar-chart-{{ run_id }}"
+                hx-preserve="true"
+                aria-label="Radar chart showing scores across categories"
+                role="img"
+                style="max-height: 400px;"
+            >
+                <!-- Screen reader fallback -->
+                <table>
+                    <caption>Category scores radar chart data</caption>
+                    <thead><tr><th>Category</th><th>Score</th></tr></thead>
+                    <tbody>
+                    {% for cat in chart_data.categories %}
+                    <tr><td>{{ cat | replace("_", " ") | title }}</td><td>{{ chart_data.scores[loop.index0] | round(1) }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </canvas>
+        </div>
+    </div>
+
+    <!-- Bar Chart: Category Comparison with CIs -->
+    <div style="margin-bottom: 2rem;">
+        <h6>Category Comparison (Bar)</h6>
+        <div style="position: relative; max-width: 700px; margin: 0 auto;">
+            <canvas
+                id="bar-chart-{{ run_id }}"
+                hx-preserve="true"
+                aria-label="Bar chart comparing scores across categories with confidence intervals"
+                role="img"
+                style="max-height: 400px;"
+            >
+                <table>
+                    <caption>Category scores with confidence intervals</caption>
+                    <thead><tr><th>Category</th><th>Score</th><th>CI Lower</th><th>CI Upper</th></tr></thead>
+                    <tbody>
+                    {% for cat in chart_data.categories %}
+                    <tr>
+                        <td>{{ cat | replace("_", " ") | title }}</td>
+                        <td>{{ chart_data.scores[loop.index0] | round(1) }}</td>
+                        <td>{{ chart_data.ci_lower[loop.index0] | round(1) }}</td>
+                        <td>{{ chart_data.ci_upper[loop.index0] | round(1) }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </canvas>
+        </div>
+    </div>
+
+    <!-- Scatter Chart: Score vs Tokens/sec -->
+    {% if chart_data.scatter_points %}
+    <div style="margin-bottom: 2rem;">
+        <h6>Score vs Throughput (Scatter)</h6>
+        <div style="position: relative; max-width: 700px; margin: 0 auto;">
+            <canvas
+                id="scatter-chart-{{ run_id }}"
+                hx-preserve="true"
+                aria-label="Scatter chart showing relationship between quality score and tokens per second"
+                role="img"
+                style="max-height: 400px;"
+            >
+                <table>
+                    <caption>Score vs tokens per second scatter data</caption>
+                    <thead><tr><th>Prompt</th><th>Tokens/sec</th></tr></thead>
+                    <tbody>
+                    {% for pt in chart_data.scatter_points[:20] %}
+                    <tr><td>{{ pt.label }}</td><td>{{ pt.x }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </canvas>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Box Plot: Score Distribution per Category -->
+    {% if chart_data.score_distributions %}
+    <div style="margin-bottom: 2rem;">
+        <h6>Score Distribution by Category</h6>
+        <div style="position: relative; max-width: 700px; margin: 0 auto;">
+            <canvas
+                id="boxplot-chart-{{ run_id }}"
+                hx-preserve="true"
+                aria-label="Box plot showing score distributions per category"
+                role="img"
+                style="max-height: 400px;"
+            >
+                <table>
+                    <caption>Score distribution statistics per category</caption>
+                    <thead><tr><th>Category</th><th>Count</th></tr></thead>
+                    <tbody>
+                    {% for cat, scores in chart_data.score_distributions.items() %}
+                    <tr><td>{{ cat | replace("_", " ") | title }}</td><td>{{ scores | length }} prompts</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </canvas>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Line Chart: Historical Trends -->
+    {% if chart_data.historical_labels | length > 1 %}
+    <div style="margin-bottom: 2rem;">
+        <h6>Historical Trend ({{ run.model }})</h6>
+        <div style="position: relative; max-width: 700px; margin: 0 auto;">
+            <canvas
+                id="trend-chart-{{ run_id }}"
+                hx-preserve="true"
+                aria-label="Line chart showing historical score trends for this model"
+                role="img"
+                style="max-height: 350px;"
+            >
+                <table>
+                    <caption>Historical scores for {{ run.model }}</caption>
+                    <thead><tr><th>Run</th><th>Score</th></tr></thead>
+                    <tbody>
+                    {% for label in chart_data.historical_labels %}
+                    <tr><td>{{ label }}</td><td>{{ chart_data.historical_scores[loop.index0] }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Load Chart.js and initialize charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+(function() {
+    "use strict";
+    var container = document.getElementById("charts-container");
+    if (!container) return;
+
+    var payload;
+    try {
+        payload = JSON.parse(container.getAttribute("data-chart-payload"));
+    } catch(e) {
+        console.error("Failed to parse chart data:", e);
+        return;
+    }
+
+    var runId = {{ run_id }};
+
+    // Radar chart
+    if (payload.categories && payload.categories.length > 0) {
+        renderRadarChart("radar-chart-" + runId, payload.categories, payload.scores);
+    }
+
+    // Bar chart
+    if (payload.categories && payload.categories.length > 0) {
+        renderBarChart("bar-chart-" + runId, payload.categories, payload.scores, {
+            lower: payload.ci_lower,
+            upper: payload.ci_upper
+        });
+    }
+
+    // Scatter chart
+    if (payload.scatter_points && payload.scatter_points.length > 0) {
+        renderScatterChart("scatter-chart-" + runId, payload.scatter_points);
+    }
+
+    // Box plot (rendered as bar chart with whiskers approximation)
+    if (payload.score_distributions && Object.keys(payload.score_distributions).length > 0) {
+        renderBoxPlot("boxplot-chart-" + runId, payload.score_distributions);
+    }
+
+    // Line chart
+    if (payload.historical_labels && payload.historical_labels.length > 1) {
+        renderLineChart("trend-chart-" + runId, payload.historical_labels, [{
+            label: "Overall Score",
+            data: payload.historical_scores
+        }]);
+    }
+})();
+</script>

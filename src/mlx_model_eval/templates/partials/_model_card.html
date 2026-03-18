@@ -1,0 +1,74 @@
+{#
+  Partial: single model row for the models table.
+
+  Expected context variables:
+    compat - a ModelCompatibility instance with:
+      .model          - OllamaModel (name, size, parameter_size, quantization, family, digest)
+      .tier           - str (excellent/good/marginal/poor/incompatible/unknown)
+      .can_run        - bool
+      .notes          - list[str]
+      .required_memory - int (bytes)
+      .available_memory - int (bytes)
+
+  Also expects the template function:
+    format_size(bytes) -> str
+#}
+<tr id="model-row-{{ compat.model.name | replace(':', '-') | replace('/', '-') }}">
+    <!-- Name -->
+    <td>
+        <span class="model-name">{{ compat.model.name }}</span>
+        {% if compat.model.digest %}
+        <br><small style="color: var(--ck-warm-gray);">{{ compat.model.digest }}</small>
+        {% endif %}
+    </td>
+
+    <!-- Size (GGUF file) -->
+    <td>{{ format_size(compat.model.size) }}</td>
+
+    <!-- Parameters -->
+    <td>
+        {% if compat.model.parameter_size %}
+            {{ compat.model.parameter_size }}
+        {% else %}
+            <span style="color: var(--ck-warm-gray);">N/A</span>
+        {% endif %}
+    </td>
+
+    <!-- Quantization -->
+    <td>
+        {% if compat.model.quantization %}
+            <code>{{ compat.model.quantization }}</code>
+        {% else %}
+            <span style="color: var(--ck-warm-gray);">N/A</span>
+        {% endif %}
+    </td>
+
+    <!-- Family -->
+    <td>
+        {% if compat.model.family %}
+            {{ compat.model.family }}
+        {% else %}
+            <span style="color: var(--ck-warm-gray);">-</span>
+        {% endif %}
+    </td>
+
+    <!-- Compatibility Tier -->
+    <td>
+        <span class="badge badge-{{ compat.tier }}">{{ compat.tier }}</span>
+        {% if not compat.can_run %}
+        <br><small style="color: var(--ck-error);">Cannot run</small>
+        {% endif %}
+    </td>
+
+    <!-- Actions -->
+    <td>
+        <button class="btn-sm outline"
+                onclick="showModelInfo('{{ compat.model.name }}')">
+            Details
+        </button>
+        <button class="btn-sm outline secondary"
+                onclick="showCompatibility('{{ compat.model.name }}')">
+            Compat
+        </button>
+    </td>
+</tr>

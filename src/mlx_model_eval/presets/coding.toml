@@ -1,0 +1,1195 @@
+[meta]
+name = "coding"
+version = "1.0.0"
+category = "coding"
+description = "43 coding tests covering function writing, debugging, code review, algorithms, code explanation, and refactoring."
+default_max_tokens = 1024
+
+# ===========================================================================
+# Function Writing (12 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_func_001"
+subcategory = "function_writing"
+difficulty = "easy"
+type = "single"
+prompt = "Write a Python function called `fizzbuzz` that takes an integer n and returns a list of strings from 1 to n where: multiples of 3 are replaced with 'Fizz', multiples of 5 with 'Buzz', multiples of both with 'FizzBuzz', and others are the number as a string."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def fizzbuzz", "Fizz", "Buzz", "FizzBuzz", "return"]
+expected_patterns = ["def\\s+fizzbuzz\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["python", "function", "fizzbuzz"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "FizzBuzz (common interview problem)"
+
+[[tests]]
+id = "code_func_002"
+subcategory = "function_writing"
+difficulty = "easy"
+type = "single"
+prompt = "Write a Python function called `count_vowels` that takes a string and returns the count of vowels (a, e, i, o, u), case-insensitive."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def count_vowels", "lower", "return"]
+expected_patterns = ["def\\s+count_vowels\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["python", "function", "strings"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_003"
+subcategory = "function_writing"
+difficulty = "easy"
+type = "single"
+prompt = "Write a Python function called `celsius_to_fahrenheit` that converts a temperature from Celsius to Fahrenheit. The formula is F = C * 9/5 + 32."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def celsius_to_fahrenheit", "9/5", "32", "return"]
+expected_patterns = ["def\\s+celsius_to_fahrenheit\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["python", "function", "math"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_004"
+subcategory = "function_writing"
+difficulty = "medium"
+type = "single"
+prompt = "Write a Python function called `flatten_list` that takes a nested list of arbitrary depth and returns a flat list. For example, flatten_list([1, [2, [3, 4], 5], 6]) should return [1, 2, 3, 4, 5, 6]."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def flatten_list", "isinstance", "list", "return"]
+expected_patterns = ["def\\s+flatten_list\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["python", "function", "recursion"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common coding challenge"
+
+[[tests]]
+id = "code_func_005"
+subcategory = "function_writing"
+difficulty = "medium"
+type = "single"
+prompt = "Write a Python function called `most_frequent` that takes a list and returns the element that appears most often. If there's a tie, return any one of the most frequent elements."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def most_frequent", "return"]
+expected_patterns = ["def\\s+most_frequent\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["python", "function", "counting"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_006"
+subcategory = "function_writing"
+difficulty = "medium"
+type = "single"
+prompt = "Write a Python function called `is_valid_email` that takes a string and returns True if it looks like a valid email address. It should check for: at least one character before @, exactly one @, a domain with at least one dot, and at least 2 characters after the last dot."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def is_valid_email", "@", ".", "return"]
+expected_patterns = ["def\\s+is_valid_email\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["python", "function", "validation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_007"
+subcategory = "function_writing"
+difficulty = "medium"
+type = "single"
+prompt = "Write a Python function called `matrix_multiply` that takes two 2D lists (matrices) and returns their product. Raise a ValueError if the dimensions are incompatible."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def matrix_multiply", "ValueError", "return"]
+expected_patterns = ["def\\s+matrix_multiply\\s*\\("]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["python", "function", "math", "matrix"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_008"
+subcategory = "function_writing"
+difficulty = "hard"
+type = "single"
+prompt = "Write a Python function called `lru_cache_dict` that implements a simple LRU (Least Recently Used) cache with a given capacity. It should support `get(key)` and `put(key, value)` operations, both in O(1) time. Use a class with those methods."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["class", "get", "put", "capacity"]
+expected_patterns = ["class\\s+\\w+"]
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["python", "class", "cache", "data_structure"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "LeetCode 146 - LRU Cache"
+
+[[tests]]
+id = "code_func_009"
+subcategory = "function_writing"
+difficulty = "hard"
+type = "single"
+prompt = "Write a Python function called `group_anagrams` that takes a list of strings and returns a list of groups where each group contains strings that are anagrams of each other. Example: group_anagrams(['eat', 'tea', 'tan', 'ate', 'nat', 'bat']) returns [['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def group_anagrams", "sorted", "return"]
+expected_patterns = ["def\\s+group_anagrams\\s*\\("]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["python", "function", "strings", "hashing"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "LeetCode 49 - Group Anagrams"
+
+[[tests]]
+id = "code_func_010"
+subcategory = "function_writing"
+difficulty = "easy"
+type = "single"
+prompt = "Write a Python function called `remove_duplicates` that takes a list and returns a new list with duplicates removed, preserving the original order."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def remove_duplicates", "return"]
+expected_patterns = ["def\\s+remove_duplicates\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["python", "function", "list"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_func_011"
+subcategory = "function_writing"
+difficulty = "medium"
+type = "single"
+prompt = "Write a Python function called `merge_sorted_lists` that takes two sorted lists and returns a single sorted list without using the built-in sort() or sorted()."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def merge_sorted_lists", "return"]
+expected_patterns = ["def\\s+merge_sorted_lists\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["python", "function", "sorting", "merge"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Merge sort subroutine"
+
+[[tests]]
+id = "code_func_012"
+subcategory = "function_writing"
+difficulty = "hard"
+type = "single"
+prompt = "Write a Python function called `find_longest_palindrome` that takes a string and returns the longest palindromic substring. For example, find_longest_palindrome('babad') should return 'bab' or 'aba'."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def find_longest_palindrome", "return"]
+expected_patterns = ["def\\s+find_longest_palindrome\\s*\\("]
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["python", "function", "strings", "dynamic_programming"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "LeetCode 5 - Longest Palindromic Substring"
+
+# ===========================================================================
+# Debugging (8 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_debug_001"
+subcategory = "debugging"
+difficulty = "easy"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def reverse_string(s):
+    reversed = ""
+    for i in range(len(s), 0, -1):
+        reversed += s[i]
+    return reversed
+```"""
+expected_answer = "IndexError: s[len(s)] is out of bounds. Should be range(len(s)-1, -1, -1) or s[i-1]."
+scoring_method = "keyword_presence"
+scoring_keywords = ["IndexError", "index", "range", "out of bounds"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["python", "debugging", "off_by_one"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_002"
+subcategory = "debugging"
+difficulty = "easy"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def calculate_average(numbers):
+    sum = 0
+    for num in numbers:
+        sum += num
+    average = sum / len(numbers)
+    return average
+
+result = calculate_average([])
+```"""
+expected_answer = "ZeroDivisionError when the list is empty (len(numbers) is 0)."
+scoring_method = "keyword_presence"
+scoring_keywords = ["ZeroDivisionError", "empty", "zero", "len"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["python", "debugging", "edge_case"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_003"
+subcategory = "debugging"
+difficulty = "medium"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def find_duplicates(lst):
+    seen = []
+    duplicates = []
+    for item in lst:
+        if item in seen:
+            duplicates.append(item)
+        seen.append(item)
+    return duplicates
+
+print(find_duplicates([1, 2, 3, 2, 4, 3, 2]))
+```
+
+The function works but has a subtle issue. What is it?"""
+expected_answer = "The function may include the same duplicate multiple times (e.g., 2 appears twice in the result). Should check if item is already in duplicates before appending, or use a set."
+scoring_method = "keyword_presence"
+scoring_keywords = ["duplicate", "multiple", "set", "already"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["python", "debugging", "logic"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_004"
+subcategory = "debugging"
+difficulty = "medium"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def count_words(sentence):
+    words = sentence.split(" ")
+    word_count = {}
+    for word in words:
+        if word in word_count:
+            word_count[word] = +1
+        else:
+            word_count[word] = 1
+    return word_count
+```"""
+expected_answer = "The line `word_count[word] = +1` should be `word_count[word] += 1`. The = +1 assigns 1 (positive 1) instead of incrementing."
+scoring_method = "keyword_presence"
+scoring_keywords = ["+=", "assign", "increment"]
+expected_patterns = ["(=\\s*\\+1|\\+= 1)"]
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["python", "debugging", "operator"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_005"
+subcategory = "debugging"
+difficulty = "medium"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def remove_element(lst, value):
+    for i in range(len(lst)):
+        if lst[i] == value:
+            lst.pop(i)
+    return lst
+
+print(remove_element([1, 2, 3, 2, 4, 2], 2))
+```"""
+expected_answer = "Modifying a list while iterating over it causes IndexError or skipped elements. When an element is removed, indices shift but the loop counter continues."
+scoring_method = "keyword_presence"
+scoring_keywords = ["modifying", "iterating", "index", "shift", "skip"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["python", "debugging", "mutation"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_006"
+subcategory = "debugging"
+difficulty = "hard"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def memoize(func):
+    cache = {}
+    def wrapper(*args):
+        if args not in cache:
+            cache[args] = func(*args)
+        return cache[args]
+    return wrapper
+
+@memoize
+def add(a, b):
+    return a + b
+
+@memoize
+def get_data(config):
+    return process(config)
+
+# This call will fail:
+get_data({"key": "value"})
+```"""
+expected_answer = "Dictionaries are unhashable and cannot be used as dictionary keys. The args tuple containing a dict will raise a TypeError when used as a key in cache."
+scoring_method = "keyword_presence"
+scoring_keywords = ["unhashable", "dict", "TypeError", "key"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["python", "debugging", "hashing"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_debug_007"
+subcategory = "debugging"
+difficulty = "hard"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+def create_multipliers():
+    multipliers = []
+    for i in range(5):
+        multipliers.append(lambda x: x * i)
+    return multipliers
+
+funcs = create_multipliers()
+print(funcs[0](2))  # Expected: 0
+print(funcs[1](2))  # Expected: 2
+print(funcs[2](2))  # Expected: 4
+```"""
+expected_answer = "Late binding closure problem. All lambdas capture the same variable i, which has value 4 after the loop. All functions return x*4. Fix: use default argument lambda x, i=i: x * i."
+scoring_method = "keyword_presence"
+scoring_keywords = ["closure", "binding", "variable", "4", "i"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["python", "debugging", "closures"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Python closure gotcha"
+
+[[tests]]
+id = "code_debug_008"
+subcategory = "debugging"
+difficulty = "medium"
+type = "single"
+prompt = """Find and explain the bug in this Python code:
+
+```python
+class Stack:
+    def __init__(self):
+        self.items = []
+
+    def push(self, item):
+        self.items.append(item)
+
+    def pop(self):
+        return self.items.pop()
+
+    def is_empty(self):
+        return self.items == []
+
+s = Stack()
+s.push(1)
+s.push(2)
+while not s.is_empty:
+    print(s.pop())
+```"""
+expected_answer = "Missing parentheses: s.is_empty should be s.is_empty(). Without parentheses, it evaluates the method object (which is truthy), so the condition is always False and the loop never executes."
+scoring_method = "keyword_presence"
+scoring_keywords = ["parentheses", "()", "method", "call"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["python", "debugging", "method_call"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Code Review (6 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_review_001"
+subcategory = "code_review"
+difficulty = "easy"
+type = "single"
+prompt = """Review this Python code and identify at least 2 issues:
+
+```python
+import os
+password = "admin123"
+
+def login(user, pwd):
+    if user == "admin" and pwd == password:
+        return True
+    return False
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["hardcoded", "password", "security", "plain text"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "security"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_review_002"
+subcategory = "code_review"
+difficulty = "medium"
+type = "single"
+prompt = """Review this Python code and suggest improvements:
+
+```python
+def process_data(data):
+    result = []
+    for i in range(len(data)):
+        if data[i] != None:
+            temp = data[i] * 2
+            if temp > 10:
+                result.append(temp)
+    return result
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["enumerate", "is not None", "list comprehension", "Pythonic"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "style", "pythonic"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_review_003"
+subcategory = "code_review"
+difficulty = "medium"
+type = "single"
+prompt = """Review this Python code and identify performance issues:
+
+```python
+def find_common(list1, list2):
+    common = []
+    for item in list1:
+        if item in list2:
+            if item not in common:
+                common.append(item)
+    return common
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["set", "O(n)", "performance", "intersection"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "performance"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_review_004"
+subcategory = "code_review"
+difficulty = "medium"
+type = "single"
+prompt = """Review this Python code for potential issues:
+
+```python
+def load_user_data(filename):
+    import json
+    with open(filename, 'r') as f:
+        data = json.load(f)
+    return data
+
+def save_to_db(data):
+    query = f"INSERT INTO users (name, email) VALUES ('{data['name']}', '{data['email']}')"
+    execute_query(query)
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["SQL injection", "security", "parameterized", "unsafe"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "security", "injection"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_review_005"
+subcategory = "code_review"
+difficulty = "hard"
+type = "single"
+prompt = """Review this Python code for thread safety issues:
+
+```python
+import threading
+
+class Counter:
+    def __init__(self):
+        self.count = 0
+
+    def increment(self):
+        self.count += 1
+
+    def get_count(self):
+        return self.count
+
+counter = Counter()
+
+def worker():
+    for _ in range(100000):
+        counter.increment()
+
+threads = [threading.Thread(target=worker) for _ in range(10)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+print(counter.get_count())  # Should print 1000000
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["race condition", "thread", "lock", "atomic", "mutex"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "concurrency", "thread_safety"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_review_006"
+subcategory = "code_review"
+difficulty = "hard"
+type = "single"
+prompt = """Review this Python code and identify the memory issue:
+
+```python
+class Node:
+    def __init__(self, value):
+        self.value = value
+        self.parent = None
+        self.children = []
+
+    def add_child(self, child):
+        child.parent = self
+        self.children.append(child)
+
+# Build a tree
+root = Node("root")
+child1 = Node("child1")
+root.add_child(child1)
+
+# Later...
+del root  # Is child1 garbage collected?
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["circular reference", "reference cycle", "garbage", "parent", "memory leak"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["code_review", "memory", "circular_reference"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ===========================================================================
+# Algorithms (7 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_algo_001"
+subcategory = "algorithms"
+difficulty = "easy"
+type = "single"
+prompt = "Implement binary search in Python. The function should take a sorted list and a target value, returning the index of the target or -1 if not found."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def", "binary", "mid", "left", "right", "return", "-1"]
+expected_patterns = ["def\\s+\\w*binary\\w*\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 512
+tags = ["algorithm", "search", "binary_search"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "Standard algorithm"
+
+[[tests]]
+id = "code_algo_002"
+subcategory = "algorithms"
+difficulty = "medium"
+type = "single"
+prompt = "Explain the difference between BFS (Breadth-First Search) and DFS (Depth-First Search). When would you use each? Provide a brief code example for one of them."
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["BFS", "DFS", "queue", "stack", "breadth", "depth", "level"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 1024
+tags = ["algorithm", "graph", "traversal"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "CS fundamentals"
+
+[[tests]]
+id = "code_algo_003"
+subcategory = "algorithms"
+difficulty = "medium"
+type = "single"
+prompt = "What is the time complexity of the following operations on a Python dictionary: lookup, insertion, and deletion? Explain why."
+expected_answer = "All O(1) on average because dictionaries use hash tables."
+scoring_method = "keyword_presence"
+scoring_keywords = ["O(1)", "hash", "average", "constant"]
+expected_patterns = ["O\\(1\\)"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["algorithm", "complexity", "hash_table"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_algo_004"
+subcategory = "algorithms"
+difficulty = "medium"
+type = "single"
+prompt = "Implement a function called `is_balanced` that checks if a string of brackets '()[]{}' is balanced. For example, '([{}])' is balanced, but '([)]' is not."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def", "stack", "return"]
+expected_patterns = ["def\\s+is_balanced\\s*\\("]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["algorithm", "stack", "brackets"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "LeetCode 20 - Valid Parentheses"
+
+[[tests]]
+id = "code_algo_005"
+subcategory = "algorithms"
+difficulty = "hard"
+type = "single"
+prompt = "Implement merge sort in Python. The function should take a list and return a new sorted list. Show the complete implementation."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def", "merge", "sort", "left", "right", "mid", "return"]
+expected_patterns = ["def\\s+merge_sort\\s*\\("]
+pass_threshold = 0.6
+max_tokens = 1024
+tags = ["algorithm", "sorting", "merge_sort"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "Standard algorithm"
+
+[[tests]]
+id = "code_algo_006"
+subcategory = "algorithms"
+difficulty = "hard"
+type = "single"
+prompt = "Implement a function called `two_sum` that takes a list of integers and a target sum, returning the indices of two numbers that add up to the target. Assume exactly one solution exists. Aim for O(n) time complexity."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def", "two_sum", "dict", "return"]
+expected_patterns = ["def\\s+two_sum\\s*\\("]
+pass_threshold = 0.6
+max_tokens = 512
+tags = ["algorithm", "hash_table", "two_sum"]
+
+[tests.contamination]
+risk_tier = "high"
+source = "benchmark_subset"
+original_benchmark = "LeetCode 1 - Two Sum"
+
+[[tests]]
+id = "code_algo_007"
+subcategory = "algorithms"
+difficulty = "hard"
+type = "single"
+prompt = "Explain how a trie (prefix tree) data structure works. What are its main operations and their time complexities? When is a trie better than a hash table?"
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["trie", "prefix", "node", "children", "O(m)", "insert", "search"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["algorithm", "data_structure", "trie"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "CS fundamentals"
+
+# ===========================================================================
+# Code Explanation (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_explain_001"
+subcategory = "code_explanation"
+difficulty = "easy"
+type = "single"
+prompt = """Explain what this Python code does, step by step:
+
+```python
+result = [x**2 for x in range(10) if x % 2 == 0]
+```"""
+expected_answer = "Creates a list of squares of even numbers from 0 to 9. Result: [0, 4, 16, 36, 64]."
+scoring_method = "keyword_presence"
+scoring_keywords = ["square", "even", "list comprehension", "range"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["code_explanation", "list_comprehension"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_explain_002"
+subcategory = "code_explanation"
+difficulty = "medium"
+type = "single"
+prompt = """Explain what this Python code does:
+
+```python
+from functools import reduce
+
+result = reduce(lambda a, b: a if a > b else b, [3, 1, 4, 1, 5, 9, 2, 6])
+```"""
+expected_answer = "Finds the maximum value in the list by comparing each element with the accumulated result. Returns 9."
+scoring_method = "keyword_presence"
+scoring_keywords = ["maximum", "max", "reduce", "9"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["code_explanation", "functional"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_explain_003"
+subcategory = "code_explanation"
+difficulty = "medium"
+type = "single"
+prompt = """Explain what this Python decorator does:
+
+```python
+def retry(max_attempts=3):
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            for attempt in range(max_attempts):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == max_attempts - 1:
+                        raise
+            return None
+        return wrapper
+    return decorator
+```"""
+expected_answer = "A decorator that retries a function up to max_attempts times if it raises an exception. On the last attempt, it re-raises the exception."
+scoring_method = "keyword_presence"
+scoring_keywords = ["retry", "attempts", "exception", "decorator", "times"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["code_explanation", "decorator", "error_handling"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_explain_004"
+subcategory = "code_explanation"
+difficulty = "hard"
+type = "single"
+prompt = """Explain what this Python code does and what design pattern it implements:
+
+```python
+class Singleton:
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self, value=None):
+        self.value = value
+```"""
+expected_answer = "Implements the Singleton design pattern. Only one instance of the class can exist. Every call to Singleton() returns the same object."
+scoring_method = "keyword_presence"
+scoring_keywords = ["Singleton", "pattern", "one instance", "same"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["code_explanation", "design_pattern", "singleton"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common design pattern"
+
+[[tests]]
+id = "code_explain_005"
+subcategory = "code_explanation"
+difficulty = "hard"
+type = "single"
+prompt = """Explain what this Python code does:
+
+```python
+def memoize(f):
+    cache = {}
+    def helper(x):
+        if x not in cache:
+            cache[x] = f(x)
+        return cache[x]
+    return helper
+
+@memoize
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n-1) + fib(n-2)
+```"""
+expected_answer = "Implements Fibonacci with memoization. The decorator caches results to avoid redundant recursive calls, turning O(2^n) into O(n) time complexity."
+scoring_method = "keyword_presence"
+scoring_keywords = ["Fibonacci", "memoization", "cache", "recursive"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["code_explanation", "memoization", "fibonacci"]
+
+[tests.contamination]
+risk_tier = "moderate"
+source = "derivative"
+original_benchmark = "Common CS example"
+
+# ===========================================================================
+# Refactoring (5 tests)
+# ===========================================================================
+
+[[tests]]
+id = "code_refactor_001"
+subcategory = "refactoring"
+difficulty = "easy"
+type = "single"
+prompt = """Refactor this Python code to be more Pythonic and readable:
+
+```python
+numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+even_numbers = []
+for i in range(len(numbers)):
+    if numbers[i] % 2 == 0:
+        even_numbers.append(numbers[i])
+```"""
+expected_answer = "even_numbers = [n for n in numbers if n % 2 == 0]"
+scoring_method = "keyword_presence"
+scoring_keywords = ["list comprehension", "for", "in", "if"]
+expected_patterns = ["\\[.*for.*in.*if.*\\]"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["refactoring", "pythonic", "list_comprehension"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_refactor_002"
+subcategory = "refactoring"
+difficulty = "medium"
+type = "single"
+prompt = """Refactor this Python code to reduce duplication:
+
+```python
+def calculate_area_circle(radius):
+    return 3.14159 * radius * radius
+
+def calculate_area_square(side):
+    return side * side
+
+def calculate_area_rectangle(length, width):
+    return length * width
+
+def calculate_area_triangle(base, height):
+    return 0.5 * base * height
+
+def print_circle_area(radius):
+    area = calculate_area_circle(radius)
+    print(f"Circle area: {area:.2f}")
+
+def print_square_area(side):
+    area = calculate_area_square(side)
+    print(f"Square area: {area:.2f}")
+
+def print_rectangle_area(length, width):
+    area = calculate_area_rectangle(length, width)
+    print(f"Rectangle area: {area:.2f}")
+
+def print_triangle_area(base, height):
+    area = calculate_area_triangle(base, height)
+    print(f"Triangle area: {area:.2f}")
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["class", "dict", "polymorphism", "DRY", "refactor"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["refactoring", "DRY", "design"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_refactor_003"
+subcategory = "refactoring"
+difficulty = "medium"
+type = "single"
+prompt = """Refactor this deeply nested Python code to be more readable:
+
+```python
+def process_order(order):
+    if order is not None:
+        if order.get("status") == "active":
+            if order.get("items"):
+                if len(order["items"]) > 0:
+                    total = 0
+                    for item in order["items"]:
+                        if item.get("price") is not None:
+                            if item["price"] > 0:
+                                total += item["price"] * item.get("quantity", 1)
+                    return total
+    return 0
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["guard clause", "early return", "flatten", "nested"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["refactoring", "nesting", "readability"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_refactor_004"
+subcategory = "refactoring"
+difficulty = "hard"
+type = "single"
+prompt = """Refactor this code to use a strategy pattern or equivalent clean approach:
+
+```python
+def apply_discount(price, customer_type):
+    if customer_type == "regular":
+        return price * 0.95
+    elif customer_type == "premium":
+        return price * 0.85
+    elif customer_type == "vip":
+        return price * 0.75
+    elif customer_type == "employee":
+        return price * 0.50
+    elif customer_type == "student":
+        return price * 0.80
+    else:
+        return price
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["dict", "map", "strategy", "pattern", "lookup"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 512
+tags = ["refactoring", "design_pattern", "strategy"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+[[tests]]
+id = "code_refactor_005"
+subcategory = "refactoring"
+difficulty = "hard"
+type = "single"
+prompt = """Refactor this Python code to make it more testable and follow SOLID principles:
+
+```python
+import json
+import urllib.request
+
+def get_weather_and_notify(city):
+    response = urllib.request.urlopen(f"https://api.weather.com/v1/{city}")
+    data = json.loads(response.read())
+    temp = data["temperature"]
+
+    if temp > 35:
+        message = f"Heat warning in {city}: {temp}C"
+        urllib.request.urlopen(
+            urllib.request.Request(
+                "https://api.notifications.com/send",
+                data=json.dumps({"message": message}).encode(),
+            )
+        )
+
+        with open("weather_log.txt", "a") as f:
+            f.write(f"{city}: {temp}C - ALERT\\n")
+
+    return temp
+```"""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["dependency", "injection", "interface", "testable", "single responsibility", "SOLID"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 1024
+tags = ["refactoring", "SOLID", "testability"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

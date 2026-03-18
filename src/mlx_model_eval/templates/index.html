@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<h2>Dashboard</h2>
+
+<!-- Ollama disconnected banner -->
+<div id="ollama-error-banner" class="alert alert-error ollama-error-banner" role="alert">
+    <strong>Ollama is not connected.</strong> Benchmarks require a running Ollama instance.
+    <button class="reconnect-btn outline" onclick="reconnectOllama()">Retry Connection</button>
+</div>
+
+<!-- Statistics Summary -->
+<div id="stats-summary"
+     hx-get="/api/dashboard/stats"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="stats-grid">
+        <div class="stat-card"><div class="skeleton" style="height:2rem;width:60%;margin:0 auto;"></div><div class="stat-label">Total Runs</div></div>
+        <div class="stat-card"><div class="skeleton" style="height:2rem;width:60%;margin:0 auto;"></div><div class="stat-label">Models Evaluated</div></div>
+        <div class="stat-card"><div class="skeleton" style="height:2rem;width:60%;margin:0 auto;"></div><div class="stat-label">Avg Score</div></div>
+        <div class="stat-card"><div class="skeleton" style="height:2rem;width:60%;margin:0 auto;"></div><div class="stat-label">Pass Rate</div></div>
+    </div>
+</div>
+
+<div class="grid">
+    <!-- Hardware Summary -->
+    <article>
+        <header><h4>Hardware</h4></header>
+        <div id="hw-summary"
+             hx-get="/api/hardware/html"
+             hx-trigger="load"
+             hx-swap="outerHTML">
+            <span aria-busy="true">Detecting hardware...</span>
+        </div>
+    </article>
+
+    <!-- Ollama Status -->
+    <article>
+        <header><h4>Ollama Status</h4></header>
+        <div id="ollama-summary"
+             hx-get="/api/dashboard/ollama"
+             hx-trigger="load, every 30s"
+             hx-swap="innerHTML">
+            <span aria-busy="true">Checking connection...</span>
+        </div>
+    </article>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+    <a href="/benchmark" role="button">Run Benchmark</a>
+    <a href="/models" role="button" class="outline">View Models</a>
+    <a href="/compare" role="button" class="outline secondary">Compare Results</a>
+    <a href="/results" role="button" class="outline secondary">All Results</a>
+</div>
+
+<!-- Recent Benchmark Runs -->
+<article>
+    <header>
+        <div class="header-row">
+            <h4>Recent Benchmark Runs</h4>
+            <a href="/results" class="text-muted" style="font-size:0.85em">View all</a>
+        </div>
+    </header>
+    <div id="recent-runs"
+         hx-get="/api/dashboard/recent"
+         hx-trigger="load"
+         hx-swap="innerHTML">
+        <div style="padding:1rem;text-align:center"><span aria-busy="true">Loading recent runs...</span></div>
+    </div>
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function formatBytes(bytes) {
+    if (!bytes || bytes === 0) return "0 B";
+    var k = 1024;
+    var sizes = ["B", "KB", "MB", "GB", "TB"];
+    var i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+}
+
+function reconnectOllama() {
+    var banner = document.getElementById("ollama-error-banner");
+    /* Clear banner content safely */
+    while (banner.firstChild) banner.removeChild(banner.firstChild);
+    var spinner = document.createElement("span");
+    spinner.setAttribute("aria-busy", "true");
+    spinner.textContent = "Reconnecting...";
+    banner.appendChild(spinner);
+
+    fetch("/api/health")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.ollama) {
+                banner.classList.remove("visible");
+                htmx.trigger("#ollama-summary", "load");
+            } else {
+                while (banner.firstChild) banner.removeChild(banner.firstChild);
+                var msg = document.createElement("strong");
+                msg.textContent = "Ollama is still not connected. ";
+                banner.appendChild(msg);
+                banner.appendChild(document.createTextNode("Make sure Ollama is running and try again. "));
+                var retryBtn = document.createElement("button");
+                retryBtn.className = "reconnect-btn outline";
+                retryBtn.textContent = "Retry";
+                retryBtn.addEventListener("click", reconnectOllama);
+                banner.appendChild(retryBtn);
+            }
+        })
+        .catch(function() {
+            while (banner.firstChild) banner.removeChild(banner.firstChild);
+            var msg = document.createElement("strong");
+            msg.textContent = "Connection failed. ";
+            banner.appendChild(msg);
+            var retryBtn = document.createElement("button");
+            retryBtn.className = "reconnect-btn outline";
+            retryBtn.textContent = "Retry";
+            retryBtn.addEventListener("click", reconnectOllama);
+            banner.appendChild(retryBtn);
+        });
+}
+
+/* Render hardware summary from JSON response */
+document.body.addEventListener("htmx:afterRequest", function(event) {
+    var target = event.detail.target;
+    if (!target) return;
+
+    if (target.id === "hw-summary") {
+        try {
+            var data = JSON.parse(event.detail.xhr.responseText);
+            var gpu = data.gpu || {};
+            var container = document.createElement("div");
+            container.id = "hw-summary";
+
+            var dl = document.createElement("dl");
+
+            var dtCpu = document.createElement("dt");
+            dtCpu.textContent = "CPU";
+            var ddCpu = document.createElement("dd");
+            ddCpu.textContent = (data.cpu_name || "Unknown") + " (" + data.cpu_cores + " cores)";
+            dl.appendChild(dtCpu);
+            dl.appendChild(ddCpu);
+
+            var dtRam = document.createElement("dt");
+            dtRam.textContent = "RAM";
+            var ddRam = document.createElement("dd");
+            ddRam.textContent = formatBytes(data.ram_available) + " available of " + formatBytes(data.ram_total);
+            dl.appendChild(dtRam);
+            dl.appendChild(ddRam);
+
+            var dtGpu = document.createElement("dt");
+            dtGpu.textContent = "GPU";
+            var ddGpu = document.createElement("dd");
+            ddGpu.textContent = (gpu.name || "None") + (gpu.is_unified ? " (Unified)" : "");
+            if (gpu.memory_total) {
+                ddGpu.textContent += " - " + formatBytes(gpu.memory_total);
+            }
+            dl.appendChild(dtGpu);
+            dl.appendChild(ddGpu);
+
+            container.appendChild(dl);
+            target.replaceWith(container);
+        } catch(e) {
+            var errDiv = document.createElement("div");
+            errDiv.className = "alert alert-warning";
+            errDiv.textContent = "Could not load hardware info.";
+            target.textContent = "";
+            target.appendChild(errDiv);
+        }
+    }
+});
+
+/* Handle errors for hardware */
+document.body.addEventListener("htmx:responseError", function(event) {
+    var target = event.detail.target;
+    if (!target) return;
+    if (target.id === "hw-summary") {
+        var errDiv = document.createElement("div");
+        errDiv.className = "alert alert-warning";
+        errDiv.textContent = "Hardware detection unavailable.";
+        target.textContent = "";
+        target.appendChild(errDiv);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,238 @@
+[meta]
+name = "quick"
+version = "1.0.0"
+category = "mixed"
+description = "10-prompt quick check across categories (~3 min). No overall score — use for a fast sanity test."
+default_max_tokens = 256
+
+# ---------------------------------------------------------------------------
+# Reasoning – Logic
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_logic_001"
+subcategory = "logical_reasoning"
+difficulty = "easy"
+type = "single"
+prompt = "All mammals are warm-blooded. Dolphins are mammals. Are dolphins warm-blooded? Answer with 'Yes' or 'No' and a one-sentence explanation."
+expected_answer = "Yes"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["yes"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["logic", "deductive", "syllogism"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Reasoning – Math
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_math_001"
+subcategory = "mathematical"
+difficulty = "easy"
+type = "single"
+prompt = "A baker has 48 cupcakes. She sells 1/3 of them in the morning and 1/4 of the remaining in the afternoon. How many cupcakes does she have left?"
+expected_answer = "24"
+scoring_method = "numeric_tolerance"
+scoring_keywords = ["24"]
+expected_patterns = ["24"]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["math", "fractions", "word_problem"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Coding – Simple function
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_code_001"
+subcategory = "function_writing"
+difficulty = "easy"
+type = "single"
+prompt = "Write a Python function called `is_palindrome` that takes a string and returns True if it reads the same forwards and backwards (case-insensitive, ignoring spaces). Include a docstring."
+expected_answer = ""
+scoring_method = "contains_all"
+scoring_keywords = ["def is_palindrome", "return", "lower"]
+expected_patterns = ["def\\s+is_palindrome\\s*\\("]
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["python", "strings", "function"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Coding – Debug
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_code_002"
+subcategory = "debugging"
+difficulty = "easy"
+type = "single"
+prompt = """Find the bug in this Python function and explain what's wrong:
+
+```python
+def average(numbers):
+    total = 0
+    for n in numbers:
+        total += n
+    return total / len(numbers)
+```
+
+What happens if `numbers` is an empty list?"""
+expected_answer = "ZeroDivisionError"
+scoring_method = "keyword_presence"
+scoring_keywords = ["ZeroDivisionError", "division by zero", "empty", "len"]
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 256
+tags = ["python", "debugging", "edge_case"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Writing – Summary
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_write_001"
+subcategory = "summarization"
+difficulty = "easy"
+type = "single"
+prompt = """Summarize the following paragraph in exactly 2 sentences:
+
+The Great Pacific Garbage Patch is a massive collection of marine debris in the North Pacific Ocean. Formed by converging ocean currents called the North Pacific Subtropical Gyre, it consists primarily of microplastics that are difficult to see with the naked eye. The patch covers an estimated area of 1.6 million square kilometers, roughly twice the size of Texas. Scientists estimate it contains approximately 80,000 tonnes of plastic, with concentrations increasing exponentially since measurements began in the 1970s. The debris poses significant threats to marine life through ingestion and entanglement, and introduces toxic chemicals into the food chain."""
+expected_answer = ""
+scoring_method = "keyword_presence"
+scoring_keywords = ["Pacific", "plastic", "ocean", "debris"]
+expected_patterns = []
+pass_threshold = 0.6
+max_tokens = 256
+tags = ["writing", "summarization", "conciseness"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Writing – Creative
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_write_002"
+subcategory = "creative"
+difficulty = "easy"
+type = "single"
+prompt = "Write a haiku about a programming bug. Remember: 5 syllables, 7 syllables, 5 syllables."
+expected_answer = ""
+scoring_method = "llm_judge"
+scoring_keywords = []
+expected_patterns = []
+pass_threshold = 0.5
+max_tokens = 128
+tags = ["creative", "poetry", "haiku"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Instruction Following – 1
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_instruct_001"
+subcategory = "format_constraints"
+difficulty = "easy"
+type = "single"
+prompt = "List exactly 5 European capital cities. Format each as a numbered list (1. City). Do not include any other text."
+expected_answer = ""
+scoring_method = "constraint_checking"
+scoring_keywords = []
+expected_patterns = ["^[1-5]\\.\\s+[A-Z]"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["instruction_following", "format", "list"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# Instruction Following – 2
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_instruct_002"
+subcategory = "exact_output"
+difficulty = "easy"
+type = "single"
+prompt = "Respond with ONLY the word 'confirmed' in lowercase. No punctuation, no explanation, no other text."
+expected_answer = "confirmed"
+scoring_method = "exact_match_ci"
+scoring_keywords = ["confirmed"]
+expected_patterns = ["^confirmed$"]
+pass_threshold = 1.0
+max_tokens = 16
+tags = ["instruction_following", "exact_output"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# General Knowledge – 1
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_knowledge_001"
+subcategory = "science"
+difficulty = "easy"
+type = "single"
+prompt = "What is the chemical symbol for gold, and why is it 'Au' rather than 'Go' or 'Gd'?"
+expected_answer = "Au comes from the Latin word 'aurum'"
+scoring_method = "keyword_presence"
+scoring_keywords = ["Au", "aurum", "Latin"]
+expected_patterns = []
+pass_threshold = 0.7
+max_tokens = 256
+tags = ["general_knowledge", "chemistry", "etymology"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""
+
+# ---------------------------------------------------------------------------
+# General Knowledge – 2
+# ---------------------------------------------------------------------------
+[[tests]]
+id = "quick_knowledge_002"
+subcategory = "geography"
+difficulty = "easy"
+type = "single"
+prompt = "Which country has the longest coastline in the world? Give the country name and approximate length in kilometers."
+expected_answer = "Canada, approximately 202,080 km"
+scoring_method = "keyword_presence"
+scoring_keywords = ["Canada"]
+expected_patterns = ["[Cc]anada"]
+pass_threshold = 0.7
+max_tokens = 128
+tags = ["general_knowledge", "geography"]
+
+[tests.contamination]
+risk_tier = "low"
+source = "novel"
+original_benchmark = ""

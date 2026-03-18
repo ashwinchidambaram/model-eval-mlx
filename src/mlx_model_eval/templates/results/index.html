@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Ollama Model Eval{% endblock %}
+
+{% block content %}
+<div class="header-row">
+    <h2>Results</h2>
+    <div style="display: flex; gap: 0.5rem;">
+        <button class="outline secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;" onclick="toggleImport()" aria-label="Import benchmark results">
+            Import
+        </button>
+    </div>
+</div>
+
+<!-- Filters and sorting -->
+<section>
+    <div class="results-toolbar" role="search" aria-label="Filter benchmark results">
+        <div class="filter-group">
+            <label for="filter-model">Model</label>
+            <input type="text" id="filter-model" placeholder="Filter by model..." aria-label="Filter by model name">
+        </div>
+        <div class="filter-group">
+            <label for="filter-suite">Suite</label>
+            <select id="filter-suite" aria-label="Filter by test suite">
+                <option value="">All Suites</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filter-sort">Sort By</label>
+            <select id="filter-sort" aria-label="Sort results by">
+                <option value="date_desc">Newest First</option>
+                <option value="date_asc">Oldest First</option>
+                <option value="score_desc">Highest Score</option>
+                <option value="score_asc">Lowest Score</option>
+                <option value="model_asc">Model A-Z</option>
+                <option value="model_desc">Model Z-A</option>
+            </select>
+        </div>
+        <div class="action-group">
+            <button class="outline" onclick="applyFilters()" aria-label="Apply filters">Filter</button>
+        </div>
+    </div>
+</section>
+
+<!-- Import drop zone -->
+<div id="import-zone" class="import-drop-zone" role="region" aria-label="Import benchmark results">
+    <p style="color:var(--ck-warm-gray);">Drop a JSON export file here, or click to browse.</p>
+    <input type="file" id="import-file" accept=".json" style="display: none;" aria-label="Select JSON file to import">
+    <button class="outline" onclick="document.getElementById('import-file').click()">Browse Files</button>
+    <div id="import-status" style="margin-top: 0.75rem; font-size: 0.85rem;" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Results table -->
+<section>
+    <div id="results-container" role="region" aria-label="Benchmark results list" aria-live="polite">
+        <div style="text-align: center; padding: 2rem;">
+            <p aria-busy="true">Loading results...</p>
+        </div>
+    </div>
+</section>
+
+<!-- Compare bar -->
+<div id="compare-bar" class="compare-bar" role="region" aria-label="Compare selected runs">
+    <span id="compare-count" style="color:var(--ck-slate);">0 runs selected</span>
+    <button style="padding: 0.4rem 1rem; font-size: 0.85rem;" onclick="compareSelected()" id="compare-btn" disabled>
+        Compare Selected
+    </button>
+    <button class="outline" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="clearSelection()">
+        Clear
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    "use strict";
+
+    var selectedRuns = new Set();
+
+    function init() {
+        loadResults();
+        loadSuiteOptions();
+        setupImportHandlers();
+
+        document.getElementById("filter-model").addEventListener("keydown", function(e) {
+            if (e.key === "Enter") applyFilters();
+        });
+        document.getElementById("filter-suite").addEventListener("change", function() {
+            applyFilters();
+        });
+        document.getElementById("filter-sort").addEventListener("change", function() {
+            applyFilters();
+        });
+    }
+
+    function loadSuiteOptions() {
+        fetch("/api/suites").then(function(resp) {
+            return resp.json();
+        }).then(function(data) {
+            var select = document.getElementById("filter-suite");
+            /* Handle both formats */
+            var suites = data.suites || [];
+            if (!suites.length && data.presets) {
+                suites = data.presets.concat(data.custom_suites || []);
+            }
+            suites.forEach(function(s) {
+                var opt = document.createElement("option");
+                opt.value = s.name;
+                opt.textContent = s.name;
+                select.appendChild(opt);
+            });
+        }).catch(function() {});
+    }
+
+    function loadResults() {
+        var model = document.getElementById("filter-model").value;
+        var suite = document.getElementById("filter-suite").value;
+        var sort = document.getElementById("filter-sort").value;
+
+        var url = "/api/results?limit=100&offset=0";
+        if (model) url += "&model=" + encodeURIComponent(model);
+        if (suite) url += "&suite=" + encodeURIComponent(suite);
+        if (sort) url += "&sort=" + encodeURIComponent(sort);
+
+        var container = document.getElementById("results-container");
+        container.setAttribute("aria-busy", "true");
+
+        fetch(url).then(function(resp) {
+            return resp.json();
+        }).then(function(data) {
+            renderResults(data.runs || [], data.total || 0);
+            container.removeAttribute("aria-busy");
+        }).catch(function(e) {
+            console.error("Failed to load results:", e);
+            container.removeAttribute("aria-busy");
+            var p = document.createElement("p");
+            p.className = "alert alert-error";
+            p.textContent = "Failed to load results. Please try again.";
+            while (container.firstChild) container.removeChild(container.firstChild);
+            container.appendChild(p);
+        });
+    }
+
+    function renderResults(runs, total) {
+        var container = document.getElementById("results-container");
+        while (container.firstChild) container.removeChild(container.firstChild);
+
+        if (runs.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "empty-state";
+            var p1 = document.createElement("p");
+            p1.textContent = "No benchmark results found.";
+            var p2 = document.createElement("p");
+            p2.style.fontSize = "0.9rem";
+            p2.textContent = "Run a benchmark from the Benchmark page, or import results.";
+            empty.appendChild(p1);
+            empty.appendChild(p2);
+            container.appendChild(empty);
+            return;
+        }
+
+        var table = document.createElement("table");
+        table.className = "runs-table";
+        table.setAttribute("role", "grid");
+
+        var thead = document.createElement("thead");
+        var headerRow = document.createElement("tr");
+        var headers = [
+            {label: "", key: "select"},
+            {label: "Run", key: "id"},
+            {label: "Model", key: "model"},
+            {label: "Suite", key: "suite"},
+            {label: "Score", key: "score"},
+            {label: "Grade", key: "grade"},
+            {label: "Status", key: "status"},
+            {label: "Date", key: "date"},
+            {label: "", key: "actions"},
+        ];
+
+        headers.forEach(function(h) {
+            var th = document.createElement("th");
+            th.setAttribute("scope", "col");
+            th.textContent = h.label;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        runs.forEach(function(run) {
+            var tr = document.createElement("tr");
+
+            /* Checkbox */
+            var tdCheck = document.createElement("td");
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.setAttribute("aria-label", "Select run " + run.id + " for comparison");
+            cb.checked = selectedRuns.has(run.id);
+            (function(rid) {
+                cb.addEventListener("change", function() {
+                    toggleRunSelection(rid, this.checked);
+                });
+            })(run.id);
+            tdCheck.appendChild(cb);
+            tr.appendChild(tdCheck);
+
+            /* Run ID */
+            var tdId = document.createElement("td");
+            var link = document.createElement("a");
+            link.href = "/results/" + run.id;
+            link.className = "run-link";
+            link.textContent = "#" + run.id;
+            tdId.appendChild(link);
+            tr.appendChild(tdId);
+
+            /* Model */
+            var tdModel = document.createElement("td");
+            tdModel.textContent = run.model || "--";
+            tr.appendChild(tdModel);
+
+            /* Suite */
+            var tdSuite = document.createElement("td");
+            tdSuite.textContent = run.suite || "standard";
+            tr.appendChild(tdSuite);
+
+            /* Score */
+            var tdScore = document.createElement("td");
+            tdScore.className = "score-cell";
+            tdScore.textContent = run.overall_score > 0 ? run.overall_score.toFixed(1) : "--";
+            tr.appendChild(tdScore);
+
+            /* Grade */
+            var tdGrade = document.createElement("td");
+            if (run.grade && run.overall_score > 0) {
+                var badge = document.createElement("span");
+                badge.className = "badge grade-badge-sm " + (run.grade_class || "grade-f");
+                badge.textContent = run.grade;
+                badge.setAttribute("role", "img");
+                badge.setAttribute("aria-label", "Grade " + run.grade + ": " + run.overall_score + " out of 100");
+                tdGrade.appendChild(badge);
+            } else {
+                tdGrade.textContent = "--";
+            }
+            tr.appendChild(tdGrade);
+
+            /* Status */
+            var tdStatus = document.createElement("td");
+            var statusBadge = document.createElement("span");
+            var safeStatus = ["completed","running","pending","cancelled","interrupted","imported","failed"].indexOf(run.status) >= 0 ? run.status : "pending";
+            statusBadge.className = "status-badge status-" + safeStatus;
+            statusBadge.textContent = run.status || "pending";
+            tdStatus.appendChild(statusBadge);
+            tr.appendChild(tdStatus);
+
+            /* Date */
+            var tdDate = document.createElement("td");
+            tdDate.style.fontSize = "0.8rem";
+            tdDate.style.color = "var(--ck-warm-gray)";
+            if (run.created_at) {
+                try {
+                    tdDate.textContent = new Date(run.created_at).toLocaleDateString(undefined, {
+                        month: "short", day: "numeric", year: "numeric",
+                        hour: "2-digit", minute: "2-digit"
+                    });
+                } catch(e) {
+                    tdDate.textContent = run.created_at;
+                }
+            } else {
+                tdDate.textContent = "--";
+            }
+            tr.appendChild(tdDate);
+
+            /* Actions */
+            var tdActions = document.createElement("td");
+            var exportBtn = document.createElement("a");
+            exportBtn.href = "/api/results/" + run.id + "/export";
+            exportBtn.style.fontSize = "0.75rem";
+            exportBtn.textContent = "Export";
+            exportBtn.setAttribute("aria-label", "Export run " + run.id + " as JSON");
+            tdActions.appendChild(exportBtn);
+
+            var delBtn = document.createElement("button");
+            delBtn.className = "outline btn-sm";
+            delBtn.style.marginLeft = "0.5rem";
+            delBtn.style.color = "var(--ck-error)";
+            delBtn.style.borderColor = "var(--ck-error)";
+            delBtn.textContent = "Delete";
+            delBtn.setAttribute("aria-label", "Delete run " + run.id);
+            (function(rid) {
+                delBtn.addEventListener("click", function(e) {
+                    e.stopPropagation();
+                    deleteRun(rid);
+                });
+            })(run.id);
+            tdActions.appendChild(delBtn);
+            tr.appendChild(tdActions);
+
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        container.appendChild(table);
+
+        var countP = document.createElement("p");
+        countP.style.fontSize = "0.8rem";
+        countP.style.color = "var(--ck-warm-gray)";
+        countP.style.marginTop = "0.5rem";
+        countP.textContent = total + " result" + (total !== 1 ? "s" : "") + " found";
+        container.appendChild(countP);
+    }
+
+    function toggleRunSelection(runId, isSelected) {
+        if (isSelected) {
+            selectedRuns.add(runId);
+        } else {
+            selectedRuns.delete(runId);
+        }
+        updateCompareBar();
+    }
+
+    function updateCompareBar() {
+        var bar = document.getElementById("compare-bar");
+        var countEl = document.getElementById("compare-count");
+        var btn = document.getElementById("compare-btn");
+        var count = selectedRuns.size;
+
+        if (count > 0) {
+            bar.classList.add("visible");
+            countEl.textContent = count + " run" + (count !== 1 ? "s" : "") + " selected";
+            btn.disabled = count < 2;
+        } else {
+            bar.classList.remove("visible");
+        }
+    }
+
+    window.compareSelected = function() {
+        if (selectedRuns.size < 2) return;
+        var ids = Array.from(selectedRuns).join(",");
+        window.location.href = "/compare?runs=" + ids;
+    };
+
+    window.clearSelection = function() {
+        selectedRuns.clear();
+        updateCompareBar();
+        var checkboxes = document.querySelectorAll('.runs-table input[type="checkbox"]');
+        checkboxes.forEach(function(cb) { cb.checked = false; });
+    };
+
+    function deleteRun(runId) {
+        if (!confirm("Delete run #" + runId + "? This cannot be undone.")) return;
+
+        fetch("/api/results/" + runId, {method: "DELETE"}).then(function(resp) {
+            if (!resp.ok) throw new Error("Delete failed");
+            loadResults();
+        }).catch(function(e) {
+            console.error("Delete failed:", e);
+            alert("Failed to delete run #" + runId);
+        });
+    }
+
+    function setupImportHandlers() {
+        var zone = document.getElementById("import-zone");
+        var fileInput = document.getElementById("import-file");
+
+        zone.addEventListener("dragover", function(e) {
+            e.preventDefault();
+            zone.classList.add("drag-over");
+        });
+        zone.addEventListener("dragleave", function() {
+            zone.classList.remove("drag-over");
+        });
+        zone.addEventListener("drop", function(e) {
+            e.preventDefault();
+            zone.classList.remove("drag-over");
+            if (e.dataTransfer.files.length > 0) {
+                importFile(e.dataTransfer.files[0]);
+            }
+        });
+        fileInput.addEventListener("change", function() {
+            if (this.files.length > 0) {
+                importFile(this.files[0]);
+            }
+        });
+    }
+
+    function importFile(file) {
+        var statusEl = document.getElementById("import-status");
+        statusEl.textContent = "Importing " + file.name + "...";
+        statusEl.className = "";
+
+        var formData = new FormData();
+        formData.append("file", file);
+
+        fetch("/api/results/import", {
+            method: "POST",
+            body: formData,
+        }).then(function(resp) {
+            if (!resp.ok) {
+                return resp.json().then(function(err) {
+                    throw new Error(err.detail || "Import failed");
+                });
+            }
+            return resp.json();
+        }).then(function(data) {
+            statusEl.textContent = "Imported successfully as run #" + data.run_id;
+            statusEl.className = "alert-success";
+            loadResults();
+        }).catch(function(e) {
+            statusEl.textContent = "Import failed: " + e.message;
+            statusEl.className = "alert-error";
+        });
+    }
+
+    window.toggleImport = function() {
+        var zone = document.getElementById("import-zone");
+        zone.classList.toggle("visible");
+    };
+
+    window.applyFilters = function() {
+        loadResults();
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();
+</script>
+{% endblock %}
