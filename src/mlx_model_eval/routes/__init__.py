@@ -1,4 +1,4 @@
-"""API routes for ollama-model-eval."""
+"""API routes for mlx-model-eval."""
 
 from mlx_model_eval.routes.benchmarks import router as benchmarks_router
 from mlx_model_eval.routes.hardware import router as hardware_router

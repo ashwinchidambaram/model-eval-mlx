@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Settings - Ollama Model Eval{% endblock %}
+{% block title %}Settings - MLX Model Eval{% endblock %}
 
 {% block content %}
 <h2>Settings</h2>
@@ -10,13 +10,13 @@
      hx-swap="none"
 ></div>
 
-<!-- Ollama Connection -->
+<!-- MLX Model Cache -->
 <article>
-    <header><h4>Ollama Connection</h4></header>
+    <header><h4>MLX Connection</h4></header>
     <div class="grid">
         <label>
-            Ollama Host URL
-            <input type="url" id="set-ollama-host" value="http://localhost:11434">
+            MLX Model Cache
+            <input type="url" id="set-mlx-host" value="http://localhost:11434">
         </label>
         <div>
             <label>&nbsp;</label>
@@ -126,7 +126,7 @@ document.getElementById("set-quality-weight").addEventListener("input", function
 
 function populateSettings(data) {
     var fields = {
-        "set-ollama-host": data.ollama_host,
+        "set-mlx-cache": data.mlx_model_cache_dir,
         "set-judge-api-url": data.judge_api_url,
         "set-judge-api-key": data.judge_api_key,
         "set-judge-model": data.judge_model,
@@ -193,7 +193,7 @@ function testConnection() {
 /* Save settings via fetch */
 document.getElementById("btn-save-settings").addEventListener("click", function() {
     var payload = {
-        ollama_host: document.getElementById("set-ollama-host").value,
+        mlx_model_cache_dir: document.getElementById("set-mlx-cache").value,
         quality_weight: parseFloat(document.getElementById("set-quality-weight").value),
         performance_weight: parseFloat(document.getElementById("set-performance-weight").value),
         judge_api_url: document.getElementById("set-judge-api-url").value,

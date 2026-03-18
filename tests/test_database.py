@@ -107,7 +107,7 @@ class TestConfigModule:
         from mlx_model_eval.config import Settings
 
         settings = Settings()
-        assert settings.ollama_host == "http://localhost:11434"
+        assert settings.mlx_model_cache_dir == "~/.cache/huggingface/hub"
         assert settings.port == 8000
         assert settings.default_max_tokens == 512
         assert settings.default_temperature == 0.0

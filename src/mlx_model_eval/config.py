@@ -6,21 +6,22 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    """Central configuration for ollama-model-eval.
+    """Central configuration for mlx-model-eval.
 
-    Values are read from environment variables or a `.env` file.
+    Values are read from environment variables or a ``.env`` file.
     All names are lower-case; env vars are case-insensitive by default.
     """
 
-    # Ollama
-    ollama_host: str = "http://localhost:11434"
+    # MLX
+    mlx_model_cache_dir: str = "~/.cache/huggingface/hub"
+    mlx_default_model: str = ""
 
     # Server
     host: str = "127.0.0.1"
     port: int = 8000
 
     # Database
-    db_path: Path = Path("ollama_eval.db")
+    db_path: Path = Path("mlx_eval.db")
 
     # Benchmark defaults
     default_max_tokens: int = 512

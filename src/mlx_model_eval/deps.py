@@ -11,8 +11,8 @@ from fastapi import Request
 
 from mlx_model_eval.config import Settings
 from mlx_model_eval.services.benchmark_service import BenchmarkService
+from mlx_model_eval.services.mlx_service import MLXService
 from mlx_model_eval.services.monitor_service import MonitorService
-from mlx_model_eval.services.ollama_service import OllamaService
 from mlx_model_eval.services.results_service import ResultsService
 from mlx_model_eval.services.scoring_service import ScoringService
 
@@ -22,9 +22,9 @@ def get_db(request: Request) -> aiosqlite.Connection:
     return request.app.state.db
 
 
-def get_ollama(request: Request) -> OllamaService:
-    """Return the shared :class:`OllamaService` instance."""
-    return request.app.state.ollama
+def get_mlx(request: Request) -> MLXService:
+    """Return the shared :class:`MLXService` instance."""
+    return request.app.state.mlx
 
 
 def get_settings(request: Request) -> Settings:

@@ -18,8 +18,8 @@ from mlx_model_eval.config import Settings
 from mlx_model_eval.database import open_db, run_migrations
 from mlx_model_eval.models.scoring import JudgeConfig
 from mlx_model_eval.services.benchmark_service import BenchmarkService
+from mlx_model_eval.services.mlx_service import MLXService
 from mlx_model_eval.services.monitor_service import MonitorService
-from mlx_model_eval.services.ollama_service import OllamaService
 from mlx_model_eval.services.results_service import ResultsService
 from mlx_model_eval.services.scoring_service import ScoringService
 
@@ -56,15 +56,15 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         await run_migrations(db)
         app.state.db = db
 
-        # Ollama service
-        ollama_svc = OllamaService(host=settings.ollama_host)
-        app.state.ollama = ollama_svc
+        # MLX service
+        mlx_svc = MLXService(model_cache_dir=settings.mlx_model_cache_dir)
+        app.state.mlx = mlx_svc
 
-        healthy = await ollama_svc.health_check()
+        healthy = await mlx_svc.health_check()
         if healthy:
-            logger.info("Ollama is reachable at %s", settings.ollama_host)
+            logger.info("MLX Metal backend is available")
         else:
-            logger.warning("Ollama is NOT reachable at %s", settings.ollama_host)
+            logger.warning("MLX Metal backend is NOT available")
 
         # Results service
         results_svc = ResultsService(db_path=str(settings.db_path))
@@ -93,6 +93,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             results_service=results_svc,
             scoring_service=scoring_svc,
             monitor_service=monitor,
+            mlx_service=mlx_svc,
         )
         app.state.benchmark_service = benchmark_svc
 
@@ -100,6 +101,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
         # Shutdown
         monitor.stop()
+        await mlx_svc.unload_model()
 
     logger.info("Database connection closed")
 
@@ -114,7 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings = Settings()
 
     app = FastAPI(
-        title="Ollama Model Eval",
+        title="MLX Model Eval",
         version=__version__,
         lifespan=_lifespan,
     )
@@ -157,8 +159,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Health endpoint (lightweight, no dependencies)
     @app.get("/api/health", tags=["system"])
     async def health(request: Request) -> dict:
-        ollama_svc: OllamaService = request.app.state.ollama
-        ollama_ok = await ollama_svc.health_check()
-        return {"status": "ok", "ollama": ollama_ok, "version": __version__}
+        mlx_svc: MLXService = request.app.state.mlx
+        mlx_ready = await mlx_svc.health_check()
+        return {"status": "ok", "mlx_ready": mlx_ready, "version": __version__}
 
     return app

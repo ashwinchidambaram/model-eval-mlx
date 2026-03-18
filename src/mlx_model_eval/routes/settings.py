@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from mlx_model_eval.deps import get_db, get_settings
 from mlx_model_eval.config import Settings
-from mlx_model_eval.services.ollama_service import OllamaService
+from mlx_model_eval.services.mlx_service import MLXService
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 # ---------------------------------------------------------------------------
 
 class SettingsResponse(BaseModel):
-    ollama_host: str
+    mlx_model_cache_dir: str
     quality_weight: float
     performance_weight: float
     default_max_tokens: int
@@ -37,7 +37,7 @@ class SettingsResponse(BaseModel):
 
 
 class SettingsUpdate(BaseModel):
-    ollama_host: str | None = None
+    mlx_model_cache_dir: str | None = None
     quality_weight: float | None = None
     performance_weight: float | None = None
     default_max_tokens: int | None = None
@@ -64,7 +64,7 @@ class ConnectionTestResult(BaseModel):
 
 def _settings_to_response(s: Settings) -> SettingsResponse:
     return SettingsResponse(
-        ollama_host=s.ollama_host,
+        mlx_model_cache_dir=s.mlx_model_cache_dir,
         quality_weight=s.quality_weight,
         performance_weight=s.performance_weight,
         default_max_tokens=s.default_max_tokens,
@@ -125,10 +125,6 @@ async def update_settings(
         if hasattr(settings, key):
             object.__setattr__(settings, key, value)
 
-    # If the Ollama host changed, recreate the service
-    if "ollama_host" in updates:
-        request.app.state.ollama = OllamaService(host=settings.ollama_host)
-
     await _persist_settings(db, updates)
     return _settings_to_response(settings)
 
@@ -138,31 +134,22 @@ async def test_connection(
     request: Request,
     settings: Settings = Depends(get_settings),
 ) -> ConnectionTestResult:
-    """Test connectivity to the configured Ollama instance."""
-    import httpx
-
+    """Check MLX Metal availability on this machine."""
+    mlx_svc: MLXService = request.app.state.mlx
     try:
-        async with httpx.AsyncClient(timeout=5.0) as http:
-            resp = await http.get(f"{settings.ollama_host.rstrip('/')}/api/version")
-            if resp.status_code == 200:
-                data = resp.json()
-                version = data.get("version", "unknown")
-                return ConnectionTestResult(
-                    success=True,
-                    message=f"Connected to Ollama v{version}",
-                    version=version,
-                )
+        available = await mlx_svc.health_check()
+        if available:
             return ConnectionTestResult(
-                success=False,
-                message=f"Ollama returned HTTP {resp.status_code}",
+                success=True,
+                message="MLX Metal backend is available",
+                version="",
             )
-    except httpx.ConnectError:
         return ConnectionTestResult(
             success=False,
-            message=f"Cannot connect to {settings.ollama_host}. Is Ollama running?",
+            message="MLX Metal backend is not available. Apple Silicon with Metal required.",
         )
     except Exception as exc:
         return ConnectionTestResult(
             success=False,
-            message=f"Connection failed: {exc}",
+            message=f"MLX health check failed: {exc}",
         )

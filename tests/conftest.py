@@ -1,4 +1,4 @@
-"""Shared test fixtures for ollama-model-eval."""
+"""Shared test fixtures for mlx-model-eval."""
 
 import asyncio
 import os
@@ -39,59 +39,64 @@ async def initialized_db(temp_db):
 
 
 # ---------------------------------------------------------------------------
-# Mock Ollama client
+# Mock MLX service
 # ---------------------------------------------------------------------------
 
 
 @pytest.fixture
-def mock_ollama_client():
-    """Mock Ollama AsyncClient with realistic response shapes."""
-    client = AsyncMock()
+def mock_mlx_service():
+    """Mock MLXService with realistic response shapes."""
+    svc = AsyncMock()
 
-    # Mock list() response
-    client.list.return_value = {
-        "models": [
-            {
-                "name": "test-model:latest",
-                "digest": "abc123def456",
-                "size": 4_000_000_000,
-                "details": {
-                    "parameter_size": "7B",
-                    "quantization_level": "Q4_K_M",
-                    "family": "llama",
-                    "families": ["llama"],
-                },
-                "modified_at": "2024-01-01T00:00:00Z",
-            },
-        ]
-    }
+    # Mock health_check
+    svc.health_check.return_value = True
 
-    # Mock show() response
-    client.show.return_value = {
-        "details": {
+    # Mock list_models
+    svc.list_models.return_value = [
+        {
+            "name": "mlx-community/test-model-4bit",
+            "size": 4_000_000_000,
             "parameter_size": "7B",
-            "family": "llama",
-            "families": ["llama"],
-            "format": "gguf",
+            "quantization": "4bit",
+            "repo_id": "mlx-community/test-model-4bit",
+            "local_path": "/tmp/test-model",
         },
-        "model_info": {"general.context_length": 4096},
-        "template": "{{ .Prompt }}",
-        "system": "",
-        "capabilities": ["completion"],
+    ]
+
+    # Mock show_model
+    svc.show_model.return_value = {
+        "name": "mlx-community/test-model-4bit",
+        "config": {
+            "architectures": ["LlamaForCausalLM"],
+            "model_type": "llama",
+            "max_position_embeddings": 4096,
+        },
+        "tokenizer_config": {},
+        "chat_template": "",
     }
 
-    # Mock chat() response
-    chat_response = MagicMock()
-    chat_response.message = MagicMock(content="Test response")
-    chat_response.eval_count = 50
-    chat_response.eval_duration = 1_000_000_000  # 1 second in nanoseconds
-    chat_response.prompt_eval_count = 20
-    chat_response.prompt_eval_duration = 500_000_000
-    chat_response.load_duration = 2_000_000_000
-    chat_response.total_duration = 3_500_000_000
-    client.chat.return_value = chat_response
+    # Mock get_model_capabilities
+    svc.get_model_capabilities.return_value = {"text"}
 
-    return client
+    # Mock get_model_digest
+    svc.get_model_digest.return_value = "abc123def456"
+
+    # Mock chat response (Ollama-compatible format)
+    svc.chat.return_value = {
+        "message": {"role": "assistant", "content": "Test response"},
+        "eval_count": 50,
+        "eval_duration": 1_000_000_000,
+        "prompt_eval_count": 20,
+        "prompt_eval_duration": 500_000_000,
+        "load_duration": 0,
+        "total_duration": 1_500_000_000,
+    }
+
+    # Mock load/unload
+    svc.load_model.return_value = None
+    svc.unload_model.return_value = None
+
+    return svc
 
 
 # ---------------------------------------------------------------------------

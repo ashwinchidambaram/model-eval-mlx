@@ -2,7 +2,7 @@
 
 Manages the lifecycle of benchmark runs: filtering tests by model
 capabilities, executing single-turn / multi-turn / consistency prompts
-against Ollama, scoring responses, persisting results, and streaming
+against MLX models, scoring responses, persisting results, and streaming
 progress events for SSE consumers.
 """
 
@@ -17,8 +17,6 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, AsyncGenerator, Optional
-
-from ollama import AsyncClient
 
 from ..config import Settings
 from ..models.benchmark import (
@@ -40,24 +38,23 @@ def _now_iso() -> str:
 
 
 class BenchmarkService:
-    """Orchestrates benchmark execution against a local Ollama model.
+    """Orchestrates benchmark execution against a local MLX model.
 
     Three runner modes are supported:
 
     1. **single** -- prompt -> response -> score
-    2. **multi_turn** -- sequential ``/api/chat`` with growing message history;
+    2. **multi_turn** -- sequential chat with growing message history;
        scored at the final turn.
     3. **consistency** -- the same prompt is sent *N* times with a fixed seed
        and temperature 0 to measure output stability.
 
     Key design points:
-    * ``keep_alive="-1"`` is sent before the run to pin the model in memory.
-    * ``keep_alive="0"`` is sent after the run to free VRAM / RAM.
+    * Model is loaded into memory before the run via ``MLXService.load_model()``.
+    * Model is unloaded after the run via ``MLXService.unload_model()``.
     * Two ``asyncio.Event``s (``_running_event``, ``_cancel_event``) govern
       pause / cancel semantics.
     * Per-prompt timeout via ``asyncio.wait_for``.
-    * Ollama disconnects trigger up to 3 reconnect attempts with exponential
-      backoff.
+    * Errors trigger up to 3 recovery attempts.
     """
 
     def __init__(
@@ -66,11 +63,13 @@ class BenchmarkService:
         results_service: ResultsService,
         scoring_service: ScoringService,
         monitor_service: Optional[Any] = None,
+        mlx_service: Optional[Any] = None,
     ) -> None:
         self.settings = settings
         self.results = results_service
         self.scorer = scoring_service
         self.monitor = monitor_service
+        self.mlx = mlx_service
 
         self._running_event = asyncio.Event()
         self._cancel_event = asyncio.Event()
@@ -106,13 +105,11 @@ class BenchmarkService:
         if self.is_running:
             raise RuntimeError("A benchmark is already running")
 
-        client = AsyncClient(host=self.settings.ollama_host)
-
-        # Fetch model capabilities
-        capabilities = await self._get_model_capabilities(client, config.model)
+        # Fetch model capabilities via MLXService
+        capabilities = await self._get_model_capabilities(config.model)
 
         # Get model digest
-        model_digest = await self._get_model_digest(client, config.model)
+        model_digest = await self._get_model_digest(config.model)
 
         # Filter tests that the model can actually handle
         applicable_tests = self._filter_by_capabilities(
@@ -146,15 +143,12 @@ class BenchmarkService:
             }
         )
 
-        # Pin the model in GPU/RAM for the duration of the run
-        try:
-            await client.chat(
-                model=config.model,
-                messages=[{"role": "user", "content": "hi"}],
-                keep_alive=-1,
-            )
-        except Exception as exc:
-            logger.warning("Failed to pin model with keep_alive=-1: %s", exc)
+        # Load the model into memory
+        if self.mlx:
+            try:
+                await self.mlx.load_model(config.model)
+            except Exception as exc:
+                logger.warning("Failed to pre-load model: %s", exc)
 
         # Set state and launch the background task
         self._running_event.set()
@@ -169,7 +163,7 @@ class BenchmarkService:
 
         asyncio.create_task(
             self._run_benchmark(
-                run_id, config, applicable_tests, preset, client
+                run_id, config, applicable_tests, preset
             )
         )
 
@@ -195,8 +189,7 @@ class BenchmarkService:
 
         last_index = run.get("current_prompt_index", 0)
 
-        client = AsyncClient(host=self.settings.ollama_host)
-        capabilities = await self._get_model_capabilities(client, config.model)
+        capabilities = await self._get_model_capabilities(config.model)
         applicable_tests = self._filter_by_capabilities(
             preset.tests, capabilities, config.num_ctx
         )
@@ -215,14 +208,11 @@ class BenchmarkService:
         if not remaining_tests:
             raise ValueError("No remaining tests to run")
 
-        try:
-            await client.chat(
-                model=config.model,
-                messages=[{"role": "user", "content": "hi"}],
-                keep_alive=-1,
-            )
-        except Exception as exc:
-            logger.warning("Failed to pin model for resume: %s", exc)
+        if self.mlx:
+            try:
+                await self.mlx.load_model(config.model)
+            except Exception as exc:
+                logger.warning("Failed to load model for resume: %s", exc)
 
         self._running_event.set()
         self._cancel_event.clear()
@@ -240,7 +230,6 @@ class BenchmarkService:
                 config,
                 remaining_tests,
                 preset,
-                client,
                 start_index=last_index,
             )
         )
@@ -268,11 +257,7 @@ class BenchmarkService:
                 yield None
 
     def estimate_time(self, num_tests: int) -> float:
-        """Rough estimate of benchmark duration in seconds.
-
-        Based on ~15 seconds per test on average, which accounts for both
-        small and large models.
-        """
+        """Rough estimate of benchmark duration in seconds."""
         return float(num_tests) * 15.0
 
     # ------------------------------------------------------------------
@@ -285,7 +270,6 @@ class BenchmarkService:
         config: BenchmarkConfig,
         tests: list[TestCase],
         preset: EvaluationPreset,
-        client: AsyncClient,
         start_index: int = 0,
     ) -> None:
         """Execute the benchmark tests sequentially."""
@@ -351,15 +335,15 @@ class BenchmarkService:
                     # Execute the test by type
                     if test.type == "multi_turn":
                         result = await self._run_multi_turn(
-                            config, test, preset, client
+                            config, test, preset
                         )
                     elif test.type == "consistency":
                         result = await self._run_consistency(
-                            config, test, preset, client
+                            config, test, preset
                         )
                     else:
                         result = await self._run_single(
-                            config, test, preset, client
+                            config, test, preset
                         )
 
                     result.run_id = run_id
@@ -454,13 +438,13 @@ class BenchmarkService:
                         exc_info=True,
                     )
 
-                    # Attempt reconnection (Ollama may have crashed / restarted)
-                    if not await self._reconnect(client, retries=3):
+                    # Check if the model is still loaded
+                    if not await self._check_model_health(config.model):
                         await self.results.update_run_status(
                             run_id,
                             "interrupted",
                             current_prompt_index=prompt_index,
-                            error=f"Lost connection to Ollama: {exc}",
+                            error=f"MLX model error: {exc}",
                         )
                         self._enqueue_progress(
                             PromptProgress(
@@ -477,7 +461,7 @@ class BenchmarkService:
                         )
                         return
 
-                    # If reconnect succeeded, record as error and continue
+                    # Model still OK, record as error and continue
                     error_result = BenchmarkResult(
                         run_id=run_id,
                         prompt_id=test.id,
@@ -545,16 +529,12 @@ class BenchmarkService:
             self._running_event.clear()
             self._current_run_id = None
 
-            # Then free model memory (may take time)
-            try:
-                await client.chat(
-                    model=config.model,
-                    messages=[{"role": "user", "content": ""}],
-                    keep_alive=0,
-                )
-            except Exception:
-                pass
-            self._current_run_id = None
+            # Then free model memory
+            if self.mlx:
+                try:
+                    await self.mlx.unload_model()
+                except Exception:
+                    pass
 
     # ------------------------------------------------------------------
     # Runner mode: single-turn
@@ -565,36 +545,30 @@ class BenchmarkService:
         config: BenchmarkConfig,
         test: TestCase,
         preset: EvaluationPreset,
-        client: AsyncClient,
     ) -> BenchmarkResult:
         """Send a single prompt and return the result."""
         messages: list[dict[str, Any]] = [
             {"role": "user", "content": test.prompt}
         ]
 
-        kwargs: dict[str, Any] = {}
+        images: list[str] | None = None
 
         # Vision support
         if test.requires_vision and test.image_path:
-            image_data = self._load_image_b64(test.image_path)
-            if image_data:
-                kwargs["images"] = [image_data]
+            images = [test.image_path]
 
         timeout = (
             config.vision_timeout if test.requires_vision else config.prompt_timeout
         )
 
         response = await asyncio.wait_for(
-            client.chat(
-                model=config.model,
+            self.mlx.chat(
+                model_name=config.model,
                 messages=messages,
-                options={
-                    "temperature": config.temperature,
-                    "seed": config.seed,
-                    "num_ctx": config.num_ctx,
-                    "num_predict": test.max_tokens or config.max_tokens,
-                },
-                **kwargs,
+                max_tokens=test.max_tokens or config.max_tokens,
+                temperature=config.temperature,
+                seed=config.seed,
+                images=images,
             ),
             timeout=timeout,
         )
@@ -610,7 +584,6 @@ class BenchmarkService:
         config: BenchmarkConfig,
         test: TestCase,
         preset: EvaluationPreset,
-        client: AsyncClient,
     ) -> BenchmarkResult:
         """Execute a multi-turn conversation, return a result from the final turn."""
         messages: list[dict[str, Any]] = []
@@ -626,15 +599,12 @@ class BenchmarkService:
 
             if turn.role == "user":
                 response = await asyncio.wait_for(
-                    client.chat(
-                        model=config.model,
+                    self.mlx.chat(
+                        model_name=config.model,
                         messages=messages,
-                        options={
-                            "temperature": config.temperature,
-                            "seed": config.seed,
-                            "num_ctx": config.num_ctx,
-                            "num_predict": test.max_tokens or config.max_tokens,
-                        },
+                        max_tokens=test.max_tokens or config.max_tokens,
+                        temperature=config.temperature,
+                        seed=config.seed,
                     ),
                     timeout=config.prompt_timeout,
                 )
@@ -710,7 +680,6 @@ class BenchmarkService:
         config: BenchmarkConfig,
         test: TestCase,
         preset: EvaluationPreset,
-        client: AsyncClient,
     ) -> BenchmarkResult:
         """Run the same prompt N times and combine responses for stability analysis."""
         responses: list[str] = []
@@ -724,15 +693,12 @@ class BenchmarkService:
 
         for rep in range(repetitions):
             response = await asyncio.wait_for(
-                client.chat(
-                    model=config.model,
+                self.mlx.chat(
+                    model_name=config.model,
                     messages=[{"role": "user", "content": test.prompt}],
-                    options={
-                        "temperature": 0.0,  # consistency tests always use temp=0
-                        "seed": test.seed,
-                        "num_ctx": config.num_ctx,
-                        "num_predict": test.max_tokens or config.max_tokens,
-                    },
+                    max_tokens=test.max_tokens or config.max_tokens,
+                    temperature=0.0,  # consistency tests always use temp=0
+                    seed=test.seed,
                 ),
                 timeout=config.prompt_timeout,
             )
@@ -913,101 +879,41 @@ class BenchmarkService:
             )
 
     # ------------------------------------------------------------------
-    # Reconnection
+    # Model health check (replaces Ollama reconnection)
     # ------------------------------------------------------------------
 
-    async def _reconnect(
-        self, client: AsyncClient, retries: int = 3
-    ) -> bool:
-        """Attempt to reconnect to Ollama with exponential backoff."""
-        for attempt in range(retries):
-            delay = 2 ** attempt
-            logger.info(
-                "Reconnect attempt %d/%d in %ds...", attempt + 1, retries, delay
-            )
-            await asyncio.sleep(delay)
-            try:
-                await client.list()
-                logger.info("Reconnected to Ollama on attempt %d", attempt + 1)
-                return True
-            except Exception as exc:
-                logger.warning("Reconnect attempt %d failed: %s", attempt + 1, exc)
-        return False
+    async def _check_model_health(self, model_name: str) -> bool:
+        """Check if the MLX model is still loaded and functional."""
+        if not self.mlx:
+            return False
+        try:
+            # Try reloading the model
+            await self.mlx.load_model(model_name)
+            return True
+        except Exception as exc:
+            logger.warning("Model health check failed for %s: %s", model_name, exc)
+            return False
 
     # ------------------------------------------------------------------
     # Capability checking
     # ------------------------------------------------------------------
 
-    async def _get_model_capabilities(
-        self, client: AsyncClient, model: str
-    ) -> set[str]:
+    async def _get_model_capabilities(self, model: str) -> set[str]:
         """Determine model capabilities (text, vision, tools, code, etc.)."""
-        capabilities: set[str] = {"text"}
-        try:
-            info = await client.show(model)
-            # Normalise to dict
-            info_dict = dict(info) if not isinstance(info, dict) else info
+        if self.mlx:
+            try:
+                return await self.mlx.get_model_capabilities(model)
+            except Exception as exc:
+                logger.warning("Could not determine capabilities for %s: %s", model, exc)
+        return {"text"}
 
-            template = str(info_dict.get("template", ""))
-            details = info_dict.get("details", {})
-            if not isinstance(details, dict):
-                details = dict(details) if hasattr(details, "__iter__") else {}
-
-            model_info = info_dict.get("model_info", {})
-            if not isinstance(model_info, dict):
-                model_info = dict(model_info) if hasattr(model_info, "__iter__") else {}
-
-            combined_lower = (
-                template + str(details) + str(model_info)
-            ).lower()
-
-            # Vision
-            families = details.get("families", []) or []
-            if isinstance(families, list) and any(
-                "clip" in str(f).lower() for f in families
-            ):
-                capabilities.add("vision")
-            for key in model_info:
-                if any(
-                    kw in str(key).lower()
-                    for kw in ("clip", "vision", "projector")
-                ):
-                    capabilities.add("vision")
-                    break
-
-            # Tools
-            if any(
-                marker in template.lower()
-                for marker in ("<tool_call>", "<|tool", "functions", "tools")
-            ):
-                capabilities.add("tools")
-
-            # Code
-            if "code" in model.lower() or "coder" in model.lower():
-                capabilities.add("code")
-
-        except Exception as exc:
-            logger.warning("Could not determine capabilities for %s: %s", model, exc)
-
-        return capabilities
-
-    async def _get_model_digest(self, client: AsyncClient, model: str) -> str:
-        """Retrieve the model digest from the Ollama model list."""
-        try:
-            response = await client.list()
-            models = response.get("models", []) if isinstance(response, dict) else []
-            name_lower = model.lower()
-            for m in models:
-                if isinstance(m, dict):
-                    m_name = str(m.get("name", "") or m.get("model", "")).lower()
-                    if m_name == name_lower or m_name.startswith(name_lower + ":"):
-                        return str(m.get("digest", ""))[:12]
-                else:
-                    m_name = str(getattr(m, "name", "") or getattr(m, "model", "")).lower()
-                    if m_name == name_lower or m_name.startswith(name_lower + ":"):
-                        return str(getattr(m, "digest", ""))[:12]
-        except Exception as exc:
-            logger.warning("Failed to get digest for %s: %s", model, exc)
+    async def _get_model_digest(self, model: str) -> str:
+        """Retrieve the model digest (commit hash)."""
+        if self.mlx:
+            try:
+                return await self.mlx.get_model_digest(model)
+            except Exception as exc:
+                logger.warning("Failed to get digest for %s: %s", model, exc)
         return ""
 
     def _filter_by_capabilities(
@@ -1016,13 +922,7 @@ class BenchmarkService:
         capabilities: set[str],
         num_ctx: int,
     ) -> list[TestCase]:
-        """Filter tests to only those the model can handle.
-
-        Filters out:
-        - Vision tests if the model lacks vision capability
-        - Tool-use tests if the model lacks tools capability
-        - Tests whose ``max_tokens`` demand exceeds ``num_ctx``
-        """
+        """Filter tests to only those the model can handle."""
         filtered: list[TestCase] = []
         for test in tests:
             if test.requires_vision and "vision" not in capabilities:
@@ -1069,8 +969,7 @@ class BenchmarkService:
     def _build_result(
         response: Any, test: TestCase, preset: EvaluationPreset
     ) -> BenchmarkResult:
-        """Build a ``BenchmarkResult`` from an Ollama chat response."""
-        # The ollama library may return objects or dicts depending on version
+        """Build a ``BenchmarkResult`` from an MLX chat response dict."""
         if isinstance(response, dict):
             msg = response.get("message", {})
             content = msg.get("content", "") if isinstance(msg, dict) else str(msg)
@@ -1112,12 +1011,10 @@ class BenchmarkService:
 
     @staticmethod
     def _extract_content(response: Any) -> str:
-        """Extract the text content from an Ollama chat response.
+        """Extract the text content from a chat response.
 
         Strips ``<think>...</think>`` blocks emitted by reasoning models
-        (e.g. qwen3) so that only the final answer is scored.  If stripping
-        produces an empty string the last thinking block's content is used
-        as a fallback.
+        (e.g. qwen3) so that only the final answer is scored.
         """
         import re as _re
 
@@ -1138,7 +1035,6 @@ class BenchmarkService:
             return stripped
 
         # Fallback: if stripping left nothing, extract the last think block
-        # and strip any unclosed <think> tag (model ran out of tokens mid-thought)
         think_match = _re.findall(r"<think>(.*?)(?:</think>|$)", content, flags=_re.DOTALL)
         if think_match:
             return think_match[-1].strip()
@@ -1196,4 +1092,4 @@ class BenchmarkService:
             finally:
                 await conn.close()
         except Exception as exc:
-            logger.debug("WAL checkpoint failed: %s", exc)
+            logger.debug("WAL checkpoint failed (non-critical): %s", exc)

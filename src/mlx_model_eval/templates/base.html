@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Ollama Model Eval{% endblock %}</title>
+    <title>{% block title %}MLX Model Eval{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 
     <!-- Inter font -->
@@ -28,7 +28,7 @@
                     <path d="M50 10 A40 40 0 0 1 50 90" stroke="#D4745E" stroke-width="8" stroke-linecap="round" fill="none"/>
                     <path d="M35 30 L35 70 M35 50 L60 30 M35 50 L60 70" stroke="#D4745E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <strong>Ollama Model Eval</strong>
+                <strong>MLX Model Eval</strong>
             </a>
 
             <div style="display:flex;align-items:center;gap:0.25rem;">
@@ -42,12 +42,12 @@
                 </div>
 
                 <div class="nav-status"
-                     id="ollama-status-wrap"
+                     id="mlx-status-wrap"
                      hx-get="/api/health"
                      hx-trigger="load, every 30s"
                      hx-swap="none">
-                    <span class="status-dot" id="ollama-status-dot"></span>
-                    <span class="nav-status-text" id="ollama-status-text">Checking...</span>
+                    <span class="status-dot" id="mlx-status-dot"></span>
+                    <span class="nav-status-text" id="mlx-status-text">Checking...</span>
                 </div>
             </div>
         </div>
@@ -68,7 +68,7 @@
 
     <!-- Footer -->
     <footer class="container-fluid app-footer">
-        <small>Ollama Model Eval v0.1.0 &middot; CK Labs</small>
+        <small>MLX Model Eval v0.1.0 &middot; CK Labs</small>
     </footer>
 
     <!-- HTMX -->
@@ -101,7 +101,7 @@
         });
 
         document.body.addEventListener("htmx:sendError", function(event) {
-            showGlobalError("Network error: could not reach the server. Is Ollama Model Eval running?");
+            showGlobalError("Network error: could not reach the server. Is MLX Model Eval running?");
         });
 
         /* ---- Global error banner functions ---- */
@@ -125,23 +125,23 @@
             if (banner) banner.style.display = "none";
         }
 
-        /* ---- Ollama status indicator ---- */
+        /* ---- MLX status indicator ---- */
         document.body.addEventListener("htmx:afterRequest", function(event) {
-            if (event.detail.elt && event.detail.elt.id === "ollama-status-wrap") {
+            if (event.detail.elt && event.detail.elt.id === "mlx-status-wrap") {
                 try {
                     var data = JSON.parse(event.detail.xhr.responseText);
-                    var dot = document.getElementById("ollama-status-dot");
-                    var text = document.getElementById("ollama-status-text");
-                    if (data.ollama) {
+                    var dot = document.getElementById("mlx-status-dot");
+                    var text = document.getElementById("mlx-status-text");
+                    if (data.mlx_ready) {
                         dot.classList.add("status-online");
                         dot.classList.remove("status-offline");
-                        dot.title = "Ollama connected";
+                        dot.title = "MLX connected";
                         text.textContent = "Connected";
                         text.style.color = "#5a6d53";
                     } else {
                         dot.classList.add("status-offline");
                         dot.classList.remove("status-online");
-                        dot.title = "Ollama disconnected";
+                        dot.title = "MLX backend not available";
                         text.textContent = "Disconnected";
                         text.style.color = "#9b5a4f";
                     }

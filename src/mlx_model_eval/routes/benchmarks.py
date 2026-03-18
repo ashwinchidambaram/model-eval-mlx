@@ -114,15 +114,13 @@ async def api_start_benchmark(
         )
 
     # Validate model exists
-    from ollama import AsyncClient
-
-    client = AsyncClient(host=settings.ollama_host)
+    mlx_svc = request.app.state.mlx
     try:
-        await client.show(body.model)
+        await mlx_svc.show_model(body.model)
     except Exception:
         raise HTTPException(
             status_code=404,
-            detail=f"Model '{body.model}' not found in Ollama",
+            detail=f"Model '{body.model}' not found locally",
         )
 
     # Load the preset

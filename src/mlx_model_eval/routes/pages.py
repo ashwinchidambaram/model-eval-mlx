@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.responses import Response
 
-from mlx_model_eval.services.ollama_service import OllamaService
+from mlx_model_eval.services.mlx_service import MLXService
 
 router = APIRouter(tags=["pages"])
 
@@ -15,14 +15,14 @@ router = APIRouter(tags=["pages"])
 async def dashboard(request: Request) -> Response:
     """Render the main dashboard.
 
-    If Ollama is unreachable and there are no prior benchmark runs, redirect
+    If MLX is unavailable and there are no prior benchmark runs, redirect
     to the setup wizard. Otherwise show the dashboard with an error banner
     so users can still view existing results and retry the connection.
     """
-    ollama_svc: OllamaService = request.app.state.ollama
-    healthy = await ollama_svc.health_check()
+    mlx_svc: MLXService = request.app.state.mlx
+    healthy = await mlx_svc.health_check()
 
-    # Only redirect to setup if Ollama is down AND we have no results yet
+    # Only redirect to setup if MLX is unavailable AND we have no results yet
     if not healthy:
         results_svc = getattr(request.app.state, "results_service", None)
         has_runs = False
@@ -38,7 +38,7 @@ async def dashboard(request: Request) -> Response:
     templates = request.app.state.templates
     return templates.TemplateResponse(
         "index.html",
-        {"request": request, "ollama_ok": healthy},
+        {"request": request, "mlx_ready": healthy},
     )
 
 
@@ -46,11 +46,11 @@ async def dashboard(request: Request) -> Response:
 async def setup(request: Request) -> HTMLResponse:
     """Render the first-run setup wizard."""
     templates = request.app.state.templates
-    ollama_svc: OllamaService = request.app.state.ollama
-    healthy = await ollama_svc.health_check()
+    mlx_svc: MLXService = request.app.state.mlx
+    healthy = await mlx_svc.health_check()
     return templates.TemplateResponse(
         "setup.html",
-        {"request": request, "ollama_ok": healthy},
+        {"request": request, "mlx_ready": healthy},
     )
 
 

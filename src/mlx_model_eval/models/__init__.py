@@ -1,4 +1,4 @@
-"""Data models for ollama-model-eval."""
+"""Data models for mlx-model-eval."""
 
 from mlx_model_eval.models.benchmark import (
     BenchmarkConfig,
@@ -8,11 +8,11 @@ from mlx_model_eval.models.benchmark import (
     BenchmarkRunResponse,
     PromptProgress,
 )
-from mlx_model_eval.models.ollama import (
+from mlx_model_eval.models.mlx import (
+    DownloadProgress,
+    MLXModel,
     ModelCompatibility,
     ModelInfo,
-    OllamaModel,
-    PullProgress,
     parse_parameter_size,
 )
 from mlx_model_eval.models.presets import (
@@ -52,17 +52,17 @@ __all__ = [
     "CompatibilityResult",
     "ConfidenceInterval",
     "ContaminationMeta",
+    "DownloadProgress",
     "EvaluationPreset",
     "GpuInfo",
     "HardwareProfile",
     "JudgeConfig",
+    "MLXModel",
     "ModelCompatibility",
     "ModelInfo",
-    "OllamaModel",
     "OverallScore",
     "PresetMeta",
     "PromptProgress",
-    "PullProgress",
     "ScoreReport",
     "ScoreResult",
     "ScoringConfig",

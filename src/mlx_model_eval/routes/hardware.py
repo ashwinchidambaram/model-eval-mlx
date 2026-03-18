@@ -10,7 +10,7 @@ from mlx_model_eval.services.hardware_service import (
     check_compatibility,
     detect_hardware,
 )
-from mlx_model_eval.services.ollama_service import OllamaService
+from mlx_model_eval.services.mlx_service import MLXService
 
 router = APIRouter(prefix="/api/hardware", tags=["hardware"])
 
@@ -53,10 +53,10 @@ async def hardware_html() -> HTMLResponse:
 @router.get("/compatibility/{model_name:path}", response_model=CompatibilityResult)
 async def compatibility_check(model_name: str, request: Request) -> CompatibilityResult:
     """Check whether *model_name* can comfortably run on this machine."""
-    ollama_svc: OllamaService = request.app.state.ollama
+    mlx_svc: MLXService = request.app.state.mlx
 
-    # We need the model size; pull it from Ollama's model list
-    models = await ollama_svc.list_models()
+    # We need the model size; pull it from the MLX model list
+    models = await mlx_svc.list_models()
     model_size: int | None = None
     name_lower = model_name.lower()
     for m in models:

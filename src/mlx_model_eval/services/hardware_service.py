@@ -242,7 +242,7 @@ def estimate_model_memory(model_size_bytes: int, num_ctx: int = 4096) -> int:
       * KV-cache overhead: ~2 bytes per token per layer.  We approximate
         layers as ``model_size_bytes / (500 * 1024**2)`` (one "layer" per
         ~500 MB of weights) and assume 2 bytes per token per layer.
-      * A fixed 512 MiB runtime overhead for the Ollama process.
+      * A fixed 512 MiB runtime overhead for the MLX process.
     """
     estimated_layers = max(model_size_bytes // (500 * 1024**2), 1)
     kv_cache = num_ctx * estimated_layers * 2  # bytes

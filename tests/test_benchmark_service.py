@@ -1,4 +1,4 @@
-"""Tests for the BenchmarkService with mocked Ollama client."""
+"""Tests for the BenchmarkService with mocked MLX service."""
 
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -58,12 +58,34 @@ def benchmark_settings(tmp_path):
 
 
 @pytest.fixture
-def benchmark_service(benchmark_settings, mock_results_service, mock_scoring_service):
+def mock_mlx_svc():
+    """Mock MLXService for benchmark tests."""
+    svc = AsyncMock()
+    svc.health_check.return_value = True
+    svc.get_model_capabilities.return_value = {"text"}
+    svc.get_model_digest.return_value = "abc123"
+    svc.load_model.return_value = None
+    svc.unload_model.return_value = None
+    svc.chat.return_value = {
+        "message": {"role": "assistant", "content": "Test response"},
+        "eval_count": 50,
+        "eval_duration": 1_000_000_000,
+        "prompt_eval_count": 20,
+        "prompt_eval_duration": 500_000_000,
+        "load_duration": 0,
+        "total_duration": 1_500_000_000,
+    }
+    return svc
+
+
+@pytest.fixture
+def benchmark_service(benchmark_settings, mock_results_service, mock_scoring_service, mock_mlx_svc):
     """A BenchmarkService with all dependencies mocked."""
     return BenchmarkService(
         settings=benchmark_settings,
         results_service=mock_results_service,
         scoring_service=mock_scoring_service,
+        mlx_service=mock_mlx_svc,
     )
 
 
@@ -102,7 +124,7 @@ def sample_preset():
 def sample_config():
     """A benchmark configuration."""
     return BenchmarkConfig(
-        model="test-model:latest",
+        model="mlx-community/test-model-4bit",
         suite="test_preset",
         max_tokens=256,
     )
@@ -214,24 +236,20 @@ class TestCapabilityFiltering:
 
 class TestConcurrency:
     async def test_cannot_run_concurrent(
-        self, benchmark_service, sample_config, sample_preset, mock_ollama_client
+        self, benchmark_service, sample_config, sample_preset
     ):
         """Starting second benchmark should raise RuntimeError."""
-        with patch("mlx_model_eval.services.benchmark_service.AsyncClient") as MockClient:
-            MockClient.return_value = mock_ollama_client
+        # Start first benchmark
+        run_id = await benchmark_service.start_benchmark(sample_config, sample_preset)
+        assert benchmark_service.is_running is True
 
-            # Start first benchmark
-            run_id = await benchmark_service.start_benchmark(sample_config, sample_preset)
-            assert benchmark_service.is_running is True
+        # Attempt second should raise
+        with pytest.raises(RuntimeError, match="already running"):
+            await benchmark_service.start_benchmark(sample_config, sample_preset)
 
-            # Attempt second should raise
-            with pytest.raises(RuntimeError, match="already running"):
-                await benchmark_service.start_benchmark(sample_config, sample_preset)
-
-            # Clean up: cancel and wait for completion
-            await benchmark_service.cancel()
-            # Give the background task time to process the cancellation
-            await asyncio.sleep(0.2)
+        # Clean up: cancel and wait for completion
+        await benchmark_service.cancel()
+        await asyncio.sleep(0.2)
 
 
 # ======================================================================
@@ -267,31 +285,6 @@ class TestRefusalDetection:
 
 
 class TestBuildResult:
-    def test_build_from_mock_response(self, sample_preset):
-        """Test _build_result with a mock response object."""
-        response = MagicMock()
-        response.message = MagicMock(content="The answer is 4")
-        response.eval_count = 50
-        response.eval_duration = 1_000_000_000
-        response.prompt_eval_count = 20
-        response.prompt_eval_duration = 500_000_000
-        response.load_duration = 2_000_000_000
-        response.total_duration = 3_500_000_000
-
-        test = TestCase(
-            id="test_01",
-            subcategory="math",
-            prompt="What is 2+2?",
-            scoring_method="exact_match_ci",
-        )
-
-        result = BenchmarkService._build_result(response, test, sample_preset)
-        assert isinstance(result, BenchmarkResult)
-        assert result.response == "The answer is 4"
-        assert result.eval_count == 50
-        assert result.tokens_per_sec == 50.0  # 50 tokens / 1 second
-        assert result.ttft == 0.5  # 0.5 seconds
-
     def test_build_from_dict_response(self, sample_preset):
         """Test _build_result with a dict response."""
         response = {
@@ -300,8 +293,8 @@ class TestBuildResult:
             "eval_duration": 2_000_000_000,
             "prompt_eval_count": 30,
             "prompt_eval_duration": 300_000_000,
-            "load_duration": 1_000_000_000,
-            "total_duration": 3_300_000_000,
+            "load_duration": 0,
+            "total_duration": 2_300_000_000,
         }
 
         test = TestCase(
@@ -322,13 +315,13 @@ class TestBuildResult:
 
 
 class TestExtractContent:
+    def test_extract_from_dict(self):
+        response = {"message": {"content": "Hello world"}}
+        assert BenchmarkService._extract_content(response) == "Hello world"
+
     def test_extract_from_object(self):
         response = MagicMock()
         response.message = MagicMock(content="Hello world")
-        assert BenchmarkService._extract_content(response) == "Hello world"
-
-    def test_extract_from_dict(self):
-        response = {"message": {"content": "Hello world"}}
         assert BenchmarkService._extract_content(response) == "Hello world"
 
     def test_extract_from_none_message(self):
@@ -365,37 +358,31 @@ class TestSafeInt:
 
 class TestStartBenchmark:
     async def test_start_creates_run(
-        self, benchmark_service, sample_config, sample_preset, mock_ollama_client
+        self, benchmark_service, sample_config, sample_preset
     ):
-        with patch("mlx_model_eval.services.benchmark_service.AsyncClient") as MockClient:
-            MockClient.return_value = mock_ollama_client
+        run_id = await benchmark_service.start_benchmark(
+            sample_config, sample_preset
+        )
+        assert run_id == 1
+        assert benchmark_service.is_running is True
 
-            run_id = await benchmark_service.start_benchmark(
-                sample_config, sample_preset
-            )
-            assert run_id == 1
-            assert benchmark_service.is_running is True
+        # Clean up
+        await benchmark_service.cancel()
+        await asyncio.sleep(0.2)
 
-            # Clean up
-            await benchmark_service.cancel()
-            await asyncio.sleep(0.2)
-
-    async def test_start_pins_model(
-        self, benchmark_service, sample_config, sample_preset, mock_ollama_client
+    async def test_start_loads_model(
+        self, benchmark_service, sample_config, sample_preset
     ):
-        with patch("mlx_model_eval.services.benchmark_service.AsyncClient") as MockClient:
-            MockClient.return_value = mock_ollama_client
+        await benchmark_service.start_benchmark(sample_config, sample_preset)
+        # Verify load_model was called
+        benchmark_service.mlx.load_model.assert_called()
 
-            await benchmark_service.start_benchmark(sample_config, sample_preset)
-            # Verify keep_alive=-1 was called
-            mock_ollama_client.chat.assert_called()
-
-            # Clean up
-            await benchmark_service.cancel()
-            await asyncio.sleep(0.2)
+        # Clean up
+        await benchmark_service.cancel()
+        await asyncio.sleep(0.2)
 
     async def test_no_applicable_tests_raises(
-        self, benchmark_service, sample_config, mock_ollama_client
+        self, benchmark_service, sample_config
     ):
         # Preset with only vision tests, model has no vision
         preset = EvaluationPreset(
@@ -414,11 +401,8 @@ class TestStartBenchmark:
             ],
         )
 
-        with patch("mlx_model_eval.services.benchmark_service.AsyncClient") as MockClient:
-            MockClient.return_value = mock_ollama_client
-
-            with pytest.raises(ValueError, match="No applicable tests"):
-                await benchmark_service.start_benchmark(sample_config, preset)
+        with pytest.raises(ValueError, match="No applicable tests"):
+            await benchmark_service.start_benchmark(sample_config, preset)
 
 
 # ======================================================================

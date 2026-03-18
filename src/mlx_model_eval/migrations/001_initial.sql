@@ -1,4 +1,4 @@
--- 001_initial.sql  --  Full schema for ollama-model-eval v0.1
+-- 001_initial.sql  --  Full schema for mlx-model-eval v0.1
 -- Applied automatically by the migration runner on first startup.
 
 CREATE TABLE IF NOT EXISTS schema_version (

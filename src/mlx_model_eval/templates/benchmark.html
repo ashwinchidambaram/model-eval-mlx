@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Benchmark - Ollama Model Eval{% endblock %}
+{% block title %}Benchmark - MLX Model Eval{% endblock %}
 
 {% block content %}
 <h2>Benchmark</h2>
@@ -697,13 +697,13 @@
         if (!("Notification" in window)) return;
         if (Notification.permission === "granted") {
             new Notification("Benchmark " + statusText, {
-                body: "Ollama Model Eval benchmark has " + statusText.toLowerCase() + ".",
+                body: "MLX Model Eval benchmark has " + statusText.toLowerCase() + ".",
             });
         } else if (Notification.permission !== "denied") {
             Notification.requestPermission().then(function(permission) {
                 if (permission === "granted") {
                     new Notification("Benchmark " + statusText, {
-                        body: "Ollama Model Eval benchmark has " + statusText.toLowerCase() + ".",
+                        body: "MLX Model Eval benchmark has " + statusText.toLowerCase() + ".",
                     });
                 }
             });

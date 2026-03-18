@@ -1,7 +1,7 @@
 """FastAPI router for model management.
 
 Provides endpoints for listing local models, fetching model details,
-checking hardware compatibility, pulling new models (with SSE progress),
+checking hardware compatibility, downloading new models (with SSE progress),
 and suggesting models based on available hardware.
 """
 
@@ -13,16 +13,15 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
-from ollama import AsyncClient
 from pydantic import BaseModel
 
 from mlx_model_eval.config import Settings
 from mlx_model_eval.deps import get_settings
-from mlx_model_eval.models.ollama import (
+from mlx_model_eval.models.mlx import (
+    DownloadProgress,
+    MLXModel,
     ModelCompatibility,
     ModelInfo,
-    OllamaModel,
-    PullProgress,
     parse_parameter_size,
 )
 from mlx_model_eval.services.model_defaults import get_model_defaults
@@ -37,73 +36,73 @@ router = APIRouter(tags=["models"])
 MODEL_SUGGESTIONS: dict[str, list[dict[str, Any]]] = {
     "general": [
         {
-            "name": "llama3.2:3b",
+            "name": "mlx-community/Llama-3.2-3B-Instruct-4bit",
             "description": "Fast general-purpose, good for testing",
             "min_memory_gb": 4,
         },
         {
-            "name": "llama3.1:8b",
+            "name": "mlx-community/Llama-3.1-8B-Instruct-4bit",
             "description": "Strong all-rounder",
             "min_memory_gb": 8,
         },
         {
-            "name": "qwen2.5:7b",
+            "name": "mlx-community/Qwen2.5-7B-Instruct-4bit",
             "description": "Excellent multilingual support",
             "min_memory_gb": 8,
         },
         {
-            "name": "gemma2:9b",
+            "name": "mlx-community/gemma-2-9b-it-4bit",
             "description": "Google's efficient model",
             "min_memory_gb": 8,
         },
     ],
     "coding": [
         {
-            "name": "qwen2.5-coder:1.5b",
+            "name": "mlx-community/Qwen2.5-Coder-1.5B-Instruct-4bit",
             "description": "Ultra-fast code completion",
             "min_memory_gb": 3,
         },
         {
-            "name": "qwen2.5-coder:7b",
+            "name": "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit",
             "description": "Strong coding model",
             "min_memory_gb": 8,
         },
         {
-            "name": "codellama:7b",
+            "name": "mlx-community/CodeLlama-7b-Instruct-hf-4bit",
             "description": "Meta's code model",
             "min_memory_gb": 8,
         },
         {
-            "name": "deepseek-coder-v2:16b",
+            "name": "mlx-community/DeepSeek-Coder-V2-Lite-Instruct-4bit",
             "description": "Top-tier coding",
             "min_memory_gb": 16,
         },
     ],
     "vision": [
         {
-            "name": "llava:7b",
+            "name": "mlx-community/llava-v1.6-mistral-7b-4bit",
             "description": "Vision-language model",
             "min_memory_gb": 8,
         },
         {
-            "name": "llama3.2-vision:11b",
+            "name": "mlx-community/Llama-3.2-11B-Vision-Instruct-4bit",
             "description": "Meta's vision model",
             "min_memory_gb": 12,
         },
     ],
     "small": [
         {
-            "name": "tinyllama:1.1b",
+            "name": "mlx-community/TinyLlama-1.1B-Chat-v1.0-4bit",
             "description": "Minimal resources",
             "min_memory_gb": 2,
         },
         {
-            "name": "phi3:mini",
+            "name": "mlx-community/Phi-3-mini-4k-instruct-4bit",
             "description": "Microsoft's efficient model",
             "min_memory_gb": 4,
         },
         {
-            "name": "gemma2:2b",
+            "name": "mlx-community/gemma-2-2b-it-4bit",
             "description": "Google's smallest",
             "min_memory_gb": 3,
         },
@@ -115,10 +114,10 @@ MODEL_SUGGESTIONS: dict[str, list[dict[str, Any]]] = {
 # ---------------------------------------------------------------------------
 
 
-class PullRequest(BaseModel):
-    """Body for the POST /api/models/pull endpoint."""
+class DownloadRequest(BaseModel):
+    """Body for the POST /api/models/download endpoint."""
 
-    name: str
+    repo_id: str
 
 
 def _format_size(size_bytes: int) -> str:
@@ -134,129 +133,97 @@ def _format_size(size_bytes: int) -> str:
     return f"{size:.1f} {units[idx]}"
 
 
-async def _list_local_models(settings: Settings) -> list[OllamaModel]:
-    """Fetch the list of locally-available Ollama models."""
-    client = AsyncClient(host=settings.ollama_host)
+async def _list_local_models(request: Request) -> list[MLXModel]:
+    """Fetch the list of locally-available MLX models."""
+    mlx_svc = request.app.state.mlx
     try:
-        response = await client.list()
+        raw_models = await mlx_svc.list_models()
     except Exception as exc:
-        logger.error("Failed to list Ollama models: %s", exc)
+        logger.error("Failed to list MLX models: %s", exc)
         return []
 
-    # The ollama SDK may return a ListResponse object or a dict
-    if isinstance(response, dict):
-        raw_models = response.get("models", [])
-    elif hasattr(response, "models"):
-        raw_models = response.models or []
-    else:
-        raw_models = []
-
-    def _getattr_or_get(obj, key, default=""):
-        """Get attribute from Pydantic model or dict key."""
-        if isinstance(obj, dict):
-            return obj.get(key, default)
-        return getattr(obj, key, default)
-
-    models: list[OllamaModel] = []
+    models: list[MLXModel] = []
     for m in raw_models:
-        # The SDK uses 'model' attr, not 'name'
-        name = str(_getattr_or_get(m, "name", "") or _getattr_or_get(m, "model", ""))
-        digest = str(_getattr_or_get(m, "digest", ""))[:12]
-        size = _getattr_or_get(m, "size", 0) or 0
-        modified_at = _getattr_or_get(m, "modified_at", "")
-        # modified_at may be a datetime object — convert to string
-        if hasattr(modified_at, "isoformat"):
-            modified_at = modified_at.isoformat()
-        modified_at = str(modified_at)
-
-        details = _getattr_or_get(m, "details", {})
-        if details and not isinstance(details, dict):
-            details = details.model_dump() if hasattr(details, "model_dump") else {}
-        param_size = details.get("parameter_size", "") if isinstance(details, dict) else ""
-        quantization = details.get("quantization_level", "") if isinstance(details, dict) else ""
-        family = details.get("family", "") if isinstance(details, dict) else ""
+        name = str(m.get("name", "") or m.get("model", ""))
+        size = int(m.get("size", 0) or 0)
+        param_size = str(m.get("parameter_size", ""))
+        quantization = str(m.get("quantization", ""))
+        repo_id = str(m.get("repo_id", name))
+        local_path = str(m.get("local_path", ""))
 
         models.append(
-            OllamaModel(
+            MLXModel(
                 name=name,
-                digest=digest,
                 size=size,
                 parameter_size=param_size,
                 parameter_size_b=parse_parameter_size(param_size),
                 quantization=quantization,
-                family=family,
-                modified_at=modified_at,
+                repo_id=repo_id,
+                local_path=local_path,
             )
         )
     return models
 
 
-async def _show_model(name: str, settings: Settings) -> ModelInfo:
-    """Fetch detailed info for a single model via ollama.show()."""
-    client = AsyncClient(host=settings.ollama_host)
+async def _show_model(name: str, request: Request) -> ModelInfo:
+    """Fetch detailed info for a single model via MLXService.show_model()."""
+    mlx_svc = request.app.state.mlx
     try:
-        response = await client.show(name)
+        response = await mlx_svc.show_model(name)
     except Exception as exc:
         logger.error("Failed to show model %s: %s", name, exc)
         raise HTTPException(status_code=404, detail=f"Model '{name}' not found") from exc
 
-    details = response.get("details", {})
-    model_info = response.get("model_info", {})
-    template = response.get("template", "")
-    system = response.get("system", "")
+    config = response.get("config", {})
+    chat_template = response.get("chat_template", "")
+    architectures = [a.lower() for a in response.get("architectures", [])]
+    model_type = config.get("model_type", "").lower()
+    num_ctx = int(response.get("max_position_embeddings", 4096))
 
-    # Determine capabilities from template and model_info
-    capabilities: list[str] = ["completion"]  # all models support completion
+    # Determine capabilities
+    capabilities: list[str] = ["completion"]
     has_vision = False
     has_tools = False
 
     # Check for vision support
-    families = details.get("families", []) or []
-    if any("clip" in f.lower() for f in families):
+    vision_markers = ["clip", "vision", "llava", "visual", "pixtral", "vlm"]
+    if any(marker in arch for arch in architectures for marker in vision_markers):
+        has_vision = True
+        capabilities.append("vision")
+    if not has_vision and any(marker in model_type for marker in vision_markers):
+        has_vision = True
+        capabilities.append("vision")
+    if not has_vision and any(marker in name.lower() for marker in ["vision", "llava", "vlm"]):
         has_vision = True
         capabilities.append("vision")
 
-    # Check projector architecture keys (common in vision models)
-    for key in model_info:
-        if "clip" in key.lower() or "vision" in key.lower() or "projector" in key.lower():
-            if not has_vision:
-                has_vision = True
-                capabilities.append("vision")
-            break
-
-    # Check for tool/function calling support in template
-    if template and any(
-        marker in template.lower()
-        for marker in ["<tool_call>", "<|tool", "functions", "tools"]
+    # Check for tool/function calling support in chat template
+    if isinstance(chat_template, str) and any(
+        marker in chat_template.lower()
+        for marker in ["tool_call", "<|tool", "functions", "tools"]
     ):
         has_tools = True
         capabilities.append("tools")
 
-    # Extract num_ctx from model_info
-    num_ctx = 4096
-    for key, value in model_info.items():
-        if "context_length" in key:
-            try:
-                num_ctx = int(value)
-            except (ValueError, TypeError):
-                pass
-            break
+    # Extract parameter size info from model name
+    from mlx_model_eval.models.mlx import extract_model_info_from_name
+    name_info = extract_model_info_from_name(name)
 
     return ModelInfo(
         name=name,
         capabilities=capabilities,
         num_ctx=num_ctx,
-        parameter_size=details.get("parameter_size", ""),
-        family=details.get("family", ""),
-        format=details.get("format", ""),
-        template=template,
-        system=system,
+        parameter_size=name_info.get("parameter_size", ""),
+        family=response.get("model_type", ""),
+        tokenizer_type=response.get("tokenizer_config", {}).get("tokenizer_class", ""),
+        template=chat_template if isinstance(chat_template, str) else "",
+        system="",
         has_vision=has_vision,
         has_tools=has_tools,
     )
 
 
-def _estimate_required_memory(model: OllamaModel) -> int:
+def _estimate_required_memory(model: MLXModel) -> int:
     """Estimate the memory required to run a model.
 
     Uses a rough heuristic: the GGUF file size is a reasonable lower-bound for
@@ -273,7 +240,7 @@ def _estimate_required_memory(model: OllamaModel) -> int:
 
 
 def _compute_compatibility(
-    model: OllamaModel,
+    model: MLXModel,
     available_memory: int,
 ) -> ModelCompatibility:
     """Compute a compatibility result for *model* against available memory."""
@@ -355,7 +322,7 @@ async def _get_available_memory(settings: Settings) -> int:
 @router.get("/models", response_class=HTMLResponse)
 async def models_page(request: Request, settings: Settings = Depends(get_settings)):
     """Render the Models management page."""
-    local_models = await _list_local_models(settings)
+    local_models = await _list_local_models(request)
     available_memory = await _get_available_memory(settings)
 
     compatibility_list = [
@@ -382,9 +349,9 @@ async def models_page(request: Request, settings: Settings = Depends(get_setting
 
 
 @router.get("/api/models")
-async def api_list_models(settings: Settings = Depends(get_settings)):
+async def api_list_models(request: Request, settings: Settings = Depends(get_settings)):
     """Return JSON list of local models with parsed info."""
-    models = await _list_local_models(settings)
+    models = await _list_local_models(request)
     return {
         "models": [m.model_dump() for m in models],
         "count": len(models),
@@ -417,14 +384,14 @@ async def api_model_suggestions(settings: Settings = Depends(get_settings)):
 
 
 @router.get("/api/models/{name:path}/info")
-async def api_model_info(name: str, settings: Settings = Depends(get_settings)):
-    """Return detailed model info from ollama.show()."""
-    info = await _show_model(name, settings)
+async def api_model_info(name: str, request: Request, settings: Settings = Depends(get_settings)):
+    """Return detailed model info from MLXService.show_model()."""
+    info = await _show_model(name, request)
     return info.model_dump()
 
 
 @router.get("/api/models/{name:path}/defaults")
-async def api_model_defaults(name: str, settings: Settings = Depends(get_settings)):
+async def api_model_defaults(name: str, request: Request, settings: Settings = Depends(get_settings)):
     """Return recommended benchmark defaults for a model.
 
     Looks up the model family in the known defaults database, falling back
@@ -432,7 +399,7 @@ async def api_model_defaults(name: str, settings: Settings = Depends(get_setting
     """
     # Try to determine parameter size from locally available model info
     param_size_b = 0.0
-    models = await _list_local_models(settings)
+    models = await _list_local_models(request)
     for m in models:
         if m.name == name:
             param_size_b = m.parameter_size_b
@@ -443,9 +410,9 @@ async def api_model_defaults(name: str, settings: Settings = Depends(get_setting
 
 
 @router.get("/api/models/{name:path}/compatibility")
-async def api_model_compatibility(name: str, settings: Settings = Depends(get_settings)):
+async def api_model_compatibility(name: str, request: Request, settings: Settings = Depends(get_settings)):
     """Check hardware compatibility for a specific model."""
-    models = await _list_local_models(settings)
+    models = await _list_local_models(request)
     target = None
     for m in models:
         if m.name == name:
@@ -470,46 +437,32 @@ async def api_model_compatibility(name: str, settings: Settings = Depends(get_se
     }
 
 
-@router.post("/api/models/pull")
-async def api_pull_model(body: PullRequest, settings: Settings = Depends(get_settings)):
-    """Stream model pull progress as Server-Sent Events (SSE).
+@router.post("/api/models/download")
+async def api_download_model(body: DownloadRequest, request: Request):
+    """Stream model download progress as Server-Sent Events (SSE).
 
     The client connects and receives ``data: {...}`` messages with
-    :class:`PullProgress` JSON payloads.  A final event with
+    :class:`DownloadProgress` JSON payloads.  A final event with
     ``status: "success"`` is sent on completion.
     """
-    model_name = body.name.strip()
-    if not model_name:
-        raise HTTPException(status_code=400, detail="Model name is required")
+    repo_id = body.repo_id.strip()
+    if not repo_id:
+        raise HTTPException(status_code=400, detail="repo_id is required")
+
+    mlx_svc = request.app.state.mlx
 
     async def _event_generator():
-        client = AsyncClient(host=settings.ollama_host)
         try:
-            async for chunk in await client.pull(model_name, stream=True):
-                status = chunk.get("status", "")
-                total = chunk.get("total", 0)
-                completed = chunk.get("completed", 0)
-                digest = chunk.get("digest", "")
+            progress = DownloadProgress(status="starting", repo_id=repo_id, percent=0.0)
+            yield f"data: {progress.model_dump_json()}\n\n"
 
-                percent = 0.0
-                if total and total > 0:
-                    percent = round((completed / total) * 100, 1)
+            await mlx_svc.download_model(repo_id)
 
-                progress = PullProgress(
-                    status=status,
-                    digest=digest,
-                    total=total,
-                    completed=completed,
-                    percent=percent,
-                )
-                yield f"data: {progress.model_dump_json()}\n\n"
-
-            # Final success event
-            final = PullProgress(status="success", percent=100.0)
+            final = DownloadProgress(status="success", repo_id=repo_id, percent=100.0)
             yield f"data: {final.model_dump_json()}\n\n"
 
         except Exception as exc:
-            logger.error("Pull failed for %s: %s", model_name, exc)
+            logger.error("Download failed for %s: %s", repo_id, exc)
             error_payload = json.dumps({"status": "error", "message": str(exc)})
             yield f"data: {error_payload}\n\n"
 

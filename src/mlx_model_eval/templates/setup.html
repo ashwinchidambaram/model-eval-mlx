@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Setup - Ollama Model Eval{% endblock %}
+{% block title %}Setup - MLX Model Eval{% endblock %}
 
 {% block content %}
 <article style="max-width:700px;margin:0 auto;">
@@ -8,20 +8,20 @@
             <path d="M50 10 A40 40 0 0 1 50 90" stroke="#D4745E" stroke-width="8" stroke-linecap="round" fill="none"/>
             <path d="M35 30 L35 70 M35 50 L60 30 M35 50 L60 70" stroke="#D4745E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h2>Welcome to Ollama Model Eval</h2>
+        <h2>Welcome to MLX Model Eval</h2>
         <p style="color:var(--ck-slate);font-size:0.9rem;">Let's make sure everything is set up correctly.</p>
     </header>
 
-    <!-- Step 1: Ollama Connection -->
+    <!-- Step 1: MLX Backend -->
     <section id="step-1" class="setup-step">
-        <h3>Step 1: Connect to Ollama</h3>
+        <h3>Step 1: Connect to MLX Backend</h3>
         <form id="connection-form" onsubmit="testSetupConnection(event)">
             <div class="grid">
                 <label>
-                    Ollama URL
-                    <input type="url" name="ollama_host" value="http://localhost:11434"
-                           placeholder="http://localhost:11434"
-                           id="ollama-url-input">
+                    MLX Model Cache
+                    <input type="text" name="mlx_model_cache_dir" value="~/.cache/huggingface/hub"
+                           placeholder="~/.cache/huggingface/hub"
+                           id="mlx-cache-input">
                 </label>
                 <div>
                     <label>&nbsp;</label>
@@ -51,7 +51,7 @@
     <!-- Step 3: Available Models -->
     <section id="step-3" class="setup-step">
         <h3>Step 3: Available Models</h3>
-        <p style="color:var(--ck-slate);font-size:0.875rem;">View models currently downloaded in Ollama.</p>
+        <p style="color:var(--ck-slate);font-size:0.875rem;">View models currently downloaded for MLX.</p>
         <button class="outline" onclick="loadSetupModels()">
             Load Models
         </button>
@@ -65,7 +65,7 @@
     <section id="step-4" class="setup-step">
         <h3>Step 4: Ready to Go</h3>
         <p style="color:var(--ck-slate);font-size:0.875rem;">
-            Once Ollama is connected and you have at least one model, you can run
+            Once the MLX backend is connected and you have at least one model, you can run
             your first benchmark.
         </p>
         <div class="grid">
@@ -177,7 +177,7 @@ function loadSetupModels() {
             if (models.length === 0) {
                 var p = document.createElement("p");
                 p.style.color = "var(--ck-warm-gray)";
-                p.textContent = "No models found. Pull a model using: ollama pull llama3.2:3b";
+                p.textContent = "No models found. Download a model using: huggingface-cli download mlx-community/Llama-3.2-3B-Instruct-4bit";
                 resultDiv.appendChild(p);
                 return;
             }

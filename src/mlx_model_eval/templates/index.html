@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Dashboard - Ollama Model Eval{% endblock %}
+{% block title %}Dashboard - MLX Model Eval{% endblock %}
 
 {% block content %}
 <h2>Dashboard</h2>
 
-<!-- Ollama disconnected banner -->
-<div id="ollama-error-banner" class="alert alert-error ollama-error-banner" role="alert">
-    <strong>Ollama is not connected.</strong> Benchmarks require a running Ollama instance.
-    <button class="reconnect-btn outline" onclick="reconnectOllama()">Retry Connection</button>
+<!-- MLX backend not available banner -->
+<div id="mlx-error-banner" class="alert alert-error mlx-error-banner" role="alert">
+    <strong>MLX backend not available.</strong> Benchmarks require the MLX backend to be running.
+    <button class="reconnect-btn outline" onclick="checkMLXStatus()">Retry Connection</button>
 </div>
 
 <!-- Statistics Summary -->
@@ -35,11 +35,11 @@
         </div>
     </article>
 
-    <!-- Ollama Status -->
+    <!-- MLX Status -->
     <article>
-        <header><h4>Ollama Status</h4></header>
-        <div id="ollama-summary"
-             hx-get="/api/dashboard/ollama"
+        <header><h4>MLX Status</h4></header>
+        <div id="mlx-summary"
+             hx-get="/api/dashboard/mlx"
              hx-trigger="load, every 30s"
              hx-swap="innerHTML">
             <span aria-busy="true">Checking connection...</span>
@@ -82,8 +82,8 @@ function formatBytes(bytes) {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
-function reconnectOllama() {
-    var banner = document.getElementById("ollama-error-banner");
+function checkMLXStatus() {
+    var banner = document.getElementById("mlx-error-banner");
     /* Clear banner content safely */
     while (banner.firstChild) banner.removeChild(banner.firstChild);
     var spinner = document.createElement("span");
@@ -94,19 +94,19 @@ function reconnectOllama() {
     fetch("/api/health")
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            if (data.ollama) {
+            if (data.mlx_ready) {
                 banner.classList.remove("visible");
-                htmx.trigger("#ollama-summary", "load");
+                htmx.trigger("#mlx-summary", "load");
             } else {
                 while (banner.firstChild) banner.removeChild(banner.firstChild);
                 var msg = document.createElement("strong");
-                msg.textContent = "Ollama is still not connected. ";
+                msg.textContent = "MLX backend still not available. ";
                 banner.appendChild(msg);
-                banner.appendChild(document.createTextNode("Make sure Ollama is running and try again. "));
+                banner.appendChild(document.createTextNode("Make sure mlx-lm is installed and try again. "));
                 var retryBtn = document.createElement("button");
                 retryBtn.className = "reconnect-btn outline";
                 retryBtn.textContent = "Retry";
-                retryBtn.addEventListener("click", reconnectOllama);
+                retryBtn.addEventListener("click", checkMLXStatus);
                 banner.appendChild(retryBtn);
             }
         })
@@ -118,7 +118,7 @@ function reconnectOllama() {
             var retryBtn = document.createElement("button");
             retryBtn.className = "reconnect-btn outline";
             retryBtn.textContent = "Retry";
-            retryBtn.addEventListener("click", reconnectOllama);
+            retryBtn.addEventListener("click", checkMLXStatus);
             banner.appendChild(retryBtn);
         });
 }

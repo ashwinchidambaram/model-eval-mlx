@@ -1,4 +1,4 @@
-"""CLI entry point for ollama-model-eval."""
+"""CLI entry point for mlx-model-eval."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from typing import Any
 def main() -> None:
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
-        prog="ollama-model-eval",
-        description="Evaluate Ollama models on hardware performance and response quality",
+        prog="mlx-model-eval",
+        description="Evaluate MLX models on Apple Silicon performance and response quality",
     )
     from mlx_model_eval import __version__
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -31,7 +31,10 @@ def main() -> None:
 
     # ── benchmark command ────────────────────────────────────────────
     bench_parser = subparsers.add_parser("benchmark", help="Run a benchmark from the command line")
-    bench_parser.add_argument("--model", required=True, help="Model name (e.g., llama3.1:8b)")
+    bench_parser.add_argument(
+        "--model", required=True,
+        help="Model name (HuggingFace repo ID, e.g., mlx-community/Llama-3.2-3B-Instruct-4bit)",
+    )
     bench_parser.add_argument(
         "--suite", default="quick",
         help="Test suite preset name (quick, standard, reasoning, coding, etc.)",
@@ -138,7 +141,7 @@ async def _benchmark(args: argparse.Namespace) -> None:
     from .models.benchmark import BenchmarkConfig
     from .routes.suites import load_all_presets
     from .services.benchmark_service import BenchmarkService
-    from .services.ollama_service import OllamaService
+    from .services.mlx_service import MLXService
     from .services.results_service import ResultsService
     from .services.scoring_service import ScoringService
 
@@ -148,19 +151,20 @@ async def _benchmark(args: argparse.Namespace) -> None:
     async with open_db(settings.db_path) as db:
         await run_migrations(db)
 
-    # ── Check Ollama connectivity ────────────────────────────────────
-    ollama = OllamaService(settings.ollama_host)
-    if not await ollama.health_check():
+    # ── Check MLX availability ───────────────────────────────────────
+    mlx_svc = MLXService(model_cache_dir=settings.mlx_model_cache_dir)
+    if not await mlx_svc.health_check():
         print(
-            f"Error: Cannot connect to Ollama at {settings.ollama_host}",
+            "Error: MLX Metal backend is not available.",
             file=sys.stderr,
         )
-        print("Make sure Ollama is running (`ollama serve`).", file=sys.stderr)
+        print("Make sure you're running on Apple Silicon with mlx-lm installed.", file=sys.stderr)
+        print("Install with: pip install mlx-lm mlx-vlm", file=sys.stderr)
         sys.exit(1)
 
     # ── Verify the model is available locally ────────────────────────
-    models = await ollama.list_models()
-    model_names = [str(m.get("name", "") or m.get("model", "")) for m in models]
+    models = await mlx_svc.list_models()
+    model_names = [str(m.get("name", "")) for m in models]
     model_match = _find_model(args.model, model_names)
     if model_match is None:
         print(f"Error: Model '{args.model}' not found locally.", file=sys.stderr)
@@ -168,6 +172,9 @@ async def _benchmark(args: argparse.Namespace) -> None:
             print("Available models:", file=sys.stderr)
             for name in model_names:
                 print(f"  - {name}", file=sys.stderr)
+        else:
+            print("No MLX models found in cache.", file=sys.stderr)
+            print("Download a model with: huggingface-cli download mlx-community/Llama-3.2-3B-Instruct-4bit", file=sys.stderr)
         sys.exit(1)
 
     # ── Load suite preset ────────────────────────────────────────────
@@ -202,7 +209,9 @@ async def _benchmark(args: argparse.Namespace) -> None:
 
     results_svc = ResultsService(str(settings.db_path))
     scoring_svc = ScoringService()
-    benchmark_svc = BenchmarkService(settings, results_svc, scoring_svc)
+    benchmark_svc = BenchmarkService(
+        settings, results_svc, scoring_svc, mlx_service=mlx_svc,
+    )
 
     # ── Start benchmark ──────────────────────────────────────────────
     try:
@@ -315,30 +324,29 @@ async def _list_cmd(args: argparse.Namespace) -> None:
 
 
 async def _list_models(settings: Any) -> None:
-    """List locally available Ollama models."""
-    from .services.ollama_service import OllamaService
+    """List locally available MLX models from HuggingFace cache."""
+    from .services.mlx_service import MLXService
 
-    ollama = OllamaService(settings.ollama_host)
-    if not await ollama.health_check():
-        print(f"Error: Cannot connect to Ollama at {settings.ollama_host}", file=sys.stderr)
-        sys.exit(1)
+    mlx_svc = MLXService(model_cache_dir=settings.mlx_model_cache_dir)
+    if not await mlx_svc.health_check():
+        print("Warning: MLX Metal backend is not available.", file=sys.stderr)
 
-    models = await ollama.list_models()
+    models = await mlx_svc.list_models()
     if not models:
-        print("No models found. Pull one with: ollama pull <model>")
+        print("No MLX models found in cache.")
+        print("Download a model with: huggingface-cli download mlx-community/Llama-3.2-3B-Instruct-4bit")
         return
 
-    print(f"{'Model':<40s} {'Size':>10s} {'Modified':<20s}")
-    print("-" * 72)
+    print(f"{'Model':<55s} {'Size':>10s}")
+    print("-" * 67)
     for m in models:
-        name = str(m.get("name", "") or m.get("model", ""))
+        name = str(m.get("name", ""))
         size_bytes = m.get("size", 0)
         if isinstance(size_bytes, (int, float)) and size_bytes > 0:
             size_str = _format_bytes(size_bytes)
         else:
             size_str = "?"
-        modified = str(m.get("modified_at", ""))[:19] if m.get("modified_at") else ""
-        print(f"{name:<40s} {size_str:>10s} {modified:<20s}")
+        print(f"{name:<55s} {size_str:>10s}")
 
 
 def _list_suites() -> None:
@@ -741,7 +749,7 @@ def _results_to_markdown(run_data: dict[str, Any]) -> str:
 
 
 def _score_to_grade(score: float) -> str:
-    """Convert a 0-100 score to a letter grade (mirrors models.statistics.score_to_grade)."""
+    """Convert a 0-100 score to a letter grade."""
     if score >= 95:
         return "A+"
     if score >= 90:
@@ -785,23 +793,26 @@ def _format_bytes(n: int | float) -> str:
 
 
 def _find_model(requested: str, available: list[str]) -> str | None:
-    """Flexible model name matching.
+    """Flexible model name matching for HuggingFace repo IDs.
 
-    Matches exactly, or with/without ``:latest`` tag, or as a prefix.
-    Returns the canonical name from *available*, or ``None``.
+    Matches exactly, or as a suffix (e.g., "Llama-3.2-3B" matches
+    "mlx-community/Llama-3.2-3B-Instruct-4bit").
     """
     req_lower = requested.lower()
     for name in available:
         if name.lower() == req_lower:
             return name
-    # Try matching without :latest
+    # Try matching without org prefix
     for name in available:
         n = name.lower()
-        if n == req_lower + ":latest" or n.removesuffix(":latest") == req_lower:
+        # Strip org prefix for matching
+        short_name = n.split("/")[-1] if "/" in n else n
+        req_short = req_lower.split("/")[-1] if "/" in req_lower else req_lower
+        if short_name == req_short:
             return name
-    # Prefix match
+    # Substring match
     for name in available:
-        if name.lower().startswith(req_lower):
+        if req_lower in name.lower():
             return name
     return None
 

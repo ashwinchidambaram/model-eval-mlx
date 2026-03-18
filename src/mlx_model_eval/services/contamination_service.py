@@ -24,8 +24,8 @@ _BADGE_MAP: dict[str, dict[str, str]] = {
 class ContaminationService:
     """Analyse and report contamination risk across evaluation test suites."""
 
-    def __init__(self, ollama_service: Any | None = None) -> None:
-        self.ollama_service = ollama_service
+    def __init__(self, mlx_service: Any | None = None) -> None:
+        self.mlx_service = mlx_service
 
     # ------------------------------------------------------------------
     # Risk summary
@@ -144,7 +144,7 @@ class ContaminationService:
         Parameters
         ----------
         model:
-            Ollama model name.
+            MLX model name (HuggingFace repo ID).
         prompt_prefix:
             The first part of the prompt to send.
         expected_completion:
@@ -157,22 +157,21 @@ class ContaminationService:
         ``True`` if the model's completion matches the expected text closely
         enough to suggest memorisation.
         """
-        if self.ollama_service is None:
+        if self.mlx_service is None:
             logger.warning(
-                "probe_completion called without an OllamaService instance"
+                "probe_completion called without an MLXService instance"
             )
             return False
 
         try:
-            from ollama import AsyncClient
-
-            client = AsyncClient(host=self.ollama_service.host)
-            response = await client.chat(
-                model=model,
+            response = await self.mlx_service.chat(
+                model_name=model,
                 messages=[{"role": "user", "content": prompt_prefix}],
-                options={"temperature": 0.0, "num_predict": num_tokens},
+                max_tokens=num_tokens,
+                temperature=0.0,
             )
-            completion = (response.message.content or "").strip()
+            msg = response.get("message", {})
+            completion = (msg.get("content", "") if isinstance(msg, dict) else "").strip()
 
             # Normalise for comparison
             expected_norm = " ".join(expected_completion.lower().split())

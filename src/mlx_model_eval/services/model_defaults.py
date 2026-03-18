@@ -1,4 +1,4 @@
-"""Smart defaults database for common Ollama models.
+"""Smart defaults database for common MLX models.
 
 Provides recommended max_tokens and context window (num_ctx) values
 for benchmarking, based on known model specifications. Falls back to
@@ -293,25 +293,89 @@ def get_defaults_by_param_size(param_size_b: float) -> dict[str, Any]:
 # Family name extraction / matching
 # ---------------------------------------------------------------------------
 
-# Tag pattern: strip `:7b`, `:latest`, `:1.5b-q4_0`, etc.
-_TAG_RE = re.compile(r":.*$")
+# Org prefix pattern: strip everything up to and including the first "/"
+_ORG_RE = re.compile(r"^[^/]+/")
+
+# Quantization suffix pattern: strip "-4bit", "-8bit", "-6bit", etc.
+_QUANT_RE = re.compile(r"-\d+bit$", re.IGNORECASE)
+
+# Parameter size suffix pattern: strip "-3b", "-7b", "-70b", "-0.5b", etc.
+_SIZE_RE = re.compile(r"-\d+(?:\.\d+)?b(?=$|-)", re.IGNORECASE)
+
+# Common variant suffixes to remove (order matters — longest first where ambiguous)
+_VARIANT_SUFFIXES = [
+    "-instruct",
+    "-chat",
+    "-it",
+    r"-v\d+\.\d+",   # e.g. -v0.3, -v2.0
+    r"-v\d+",        # e.g. -v2
+]
+_VARIANT_RE = re.compile(
+    "(" + "|".join(_VARIANT_SUFFIXES) + ")+$",
+    re.IGNORECASE,
+)
+
+# Digit-separated version in the model name: convert "llama-3.2" → "llama3.2"
+# Matches a dash followed by digits (and optional dot+digits), only when preceded
+# by letters (i.e. it is a version number, not a parameter-size suffix already removed).
+_VERSION_DASH_RE = re.compile(r"(?<=[a-z])-(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
 def _extract_family(model_name: str) -> str:
-    """Strip the tag portion of an Ollama model name.
+    """Normalise a HuggingFace (or Ollama) model name to a family key.
+
+    For HuggingFace names the function:
+    1. Strips the org prefix (everything before and including ``/``).
+    2. Lowercases the result.
+    3. Removes quantization suffixes (``-4bit``, ``-8bit``, …).
+    4. Removes parameter-size suffixes (``-3b``, ``-7b``, ``-70b``, …).
+    5. Removes common variant suffixes (``-instruct``, ``-chat``, ``-it``,
+       ``-v0.3``, …).
+    6. Collapses version dashes so ``llama-3.2`` becomes ``llama3.2``.
+
+    Ollama names (``model:tag``) are handled by treating the colon as the
+    start of a suffix that is stripped along with the size/quant patterns.
 
     Examples
     --------
+    >>> _extract_family("mlx-community/Llama-3.2-3B-Instruct-4bit")
+    'llama3.2'
+    >>> _extract_family("mlx-community/Qwen2.5-Coder-7B-Instruct-4bit")
+    'qwen2.5-coder'
+    >>> _extract_family("mlx-community/Mistral-7B-Instruct-v0.3-4bit")
+    'mistral'
+    >>> _extract_family("mlx-community/gemma-2-9b-it-4bit")
+    'gemma2'
     >>> _extract_family("qwen2.5-coder:1.5b")
     'qwen2.5-coder'
     >>> _extract_family("llama3.2:3b")
     'llama3.2'
-    >>> _extract_family("mistral:latest")
-    'mistral'
-    >>> _extract_family("llama3.2-vision:11b")
-    'llama3.2-vision'
     """
-    return _TAG_RE.sub("", model_name).strip().lower()
+    name = model_name.strip()
+
+    # 1. Strip org prefix (e.g. "mlx-community/")
+    name = _ORG_RE.sub("", name)
+
+    # 2. Lowercase
+    name = name.lower()
+
+    # For Ollama-style names, strip the tag (":1.5b", ":latest", etc.)
+    if ":" in name:
+        name = name.split(":")[0]
+
+    # 3. Remove quantization suffixes (-4bit, -8bit, …)
+    name = _QUANT_RE.sub("", name)
+
+    # 4. Remove parameter-size suffixes (-3b, -7b, -70b, -0.5b, …)
+    name = _SIZE_RE.sub("", name)
+
+    # 5. Remove common variant suffixes (-instruct, -chat, -it, -v0.3, …)
+    name = _VARIANT_RE.sub("", name)
+
+    # 6. Collapse version dashes: "llama-3.2" → "llama3.2", "gemma-2" → "gemma2"
+    name = _VERSION_DASH_RE.sub(r"\1", name)
+
+    return name.strip("-")
 
 
 def _find_family_match(family: str) -> str | None:
@@ -365,7 +429,8 @@ def get_model_defaults(model_name: str, param_size_b: float = 0.0) -> dict[str, 
     Parameters
     ----------
     model_name:
-        Full Ollama model name, optionally including tag (e.g. ``"llama3.2:3b"``).
+        HuggingFace repo name (e.g. ``"mlx-community/Llama-3.2-3B-Instruct-4bit"``)
+        or Ollama model name with optional tag (e.g. ``"llama3.2:3b"``).
     param_size_b:
         Model parameter count in billions. Used for heuristic fallback when
         the model family is not in the known database.
