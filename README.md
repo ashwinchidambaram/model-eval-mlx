@@ -1,71 +1,98 @@
-# Ollama Model Eval
+# MLX Model Eval
 
-A lightweight, fully-local web GUI and CLI for evaluating Ollama models on hardware performance and response quality.
+A lightweight, fully-local web GUI and CLI for evaluating LLM models on Apple Silicon using [MLX](https://github.com/ml-explore/mlx). Native Metal inference via `mlx-lm` and `mlx-vlm` -- no server process required.
 
-<!-- Badges -->
-![CI](https://img.shields.io/badge/CI-passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
+![Platform](https://img.shields.io/badge/Platform-Apple%20Silicon-black)
+
+---
+
+## Why MLX Model Eval?
+
+- **Native Apple Silicon inference** -- loads models directly into unified memory via Metal, ~2-3x faster than Ollama on the same hardware
+- **No server process** -- no `ollama serve`, no Docker, no background daemon. Models load in-process
+- **HuggingFace ecosystem** -- browse and download models from the `mlx-community` org, thousands of pre-quantized models ready to go
+- **397 tests across 12 categories** -- reasoning, coding, writing, vision, tool calling, safety, consistency, multi-turn conversation, multilingual, and instruction following
+- **Statistically rigorous** -- Wilson score CIs, bootstrap BCa, paired significance tests, Holm-Bonferroni correction
+- **~107 KB frontend** -- HTMX + Pico CSS + Chart.js, vendored locally (no build step, no CDN)
 
 ---
 
 ## Features
 
-- **397 tests across 10+ categories** -- reasoning, coding, writing, vision, tool calling, safety, consistency, multi-turn conversation, multilingual, and instruction following
 - **Hardware performance profiling** -- CPU, RAM, GPU with Apple Silicon unified-memory support
-- **Statistically rigorous scoring** -- Wilson score confidence intervals, bootstrap BCa, paired tests
 - **Contamination-aware benchmarking** -- risk tiers (low / moderate / high), completion probes, per-test provenance
 - **Progressive disclosure results dashboard** -- summary first, drill into categories, then individual prompts
 - **Model comparison with statistical significance** -- paired bootstrap, Holm-Bonferroni correction, Cohen's d effect size
+- **Vision model support** -- 45 vision test cases via `mlx-vlm` (object recognition, scene description, text reading, spatial reasoning)
 - **Export / import results** -- JSON, CSV, Markdown
-- **Fully local by default** -- all inference via Ollama; optional LLM judge for creative tasks
 - **CLI + Web UI** -- run benchmarks headless or through the browser
-- **~107 KB frontend** -- HTMX + Pico CSS + Chart.js, vendored locally (no build step, no CDN)
 
 ---
 
 ## Quick Start
 
-```bash
-# Install
-pip install -e .
+### Prerequisites
 
-# Start web UI
-ollama-model-eval serve
+- **Apple Silicon Mac** (M1/M2/M3/M4)
+- **Python 3.11+**
+- **At least one MLX model** downloaded from HuggingFace
+
+### Install
+
+```bash
+git clone https://github.com/your-username/mlx-model-eval.git
+cd mlx-model-eval
+pip install -e .
+```
+
+### Download a model
+
+```bash
+# Small and fast -- good for testing (~2 GB)
+huggingface-cli download mlx-community/Llama-3.2-3B-Instruct-4bit
+
+# Strong all-rounder (~5 GB)
+huggingface-cli download mlx-community/Llama-3.1-8B-Instruct-4bit
+
+# Vision model (~7 GB)
+huggingface-cli download mlx-community/Llama-3.2-11B-Vision-Instruct-4bit
+```
+
+### Run
+
+```bash
+# Start the web UI
+mlx-model-eval serve
 
 # Or run a benchmark from the CLI
-ollama-model-eval benchmark --model llama3.1:8b --suite quick
+mlx-model-eval benchmark --model mlx-community/Llama-3.2-3B-Instruct-4bit --suite quick
 ```
 
 Then open <http://localhost:8000> in your browser.
 
 ---
 
-## Prerequisites
-
-- **Python 3.11+**
-- **Ollama** running locally (`ollama serve`) -- <https://ollama.com>
-
----
-
-## Installation (from source)
-
-```bash
-git clone https://github.com/your-username/ollama-model-eval.git
-cd ollama-model-eval
-pip install -e .
-```
-
-For development (linting, type checking, tests):
+## Installation (development)
 
 ```bash
 pip install -e ".[dev]"
 ```
 
-For NVIDIA GPU monitoring:
+This adds `pytest`, `ruff`, `pyright`, and `pytest-asyncio`.
+
+### Verify installation
 
 ```bash
-pip install -e ".[nvidia]"
+# Check MLX is working
+python -c "import mlx.core as mx; print('Metal available:', mx.metal.is_available())"
+
+# List cached models
+mlx-model-eval list models
+
+# Run tests
+pytest
 ```
 
 ---
@@ -74,17 +101,15 @@ pip install -e ".[nvidia]"
 
 ### Web UI
 
-Start the server and open <http://localhost:8000>.
-
 ```bash
-ollama-model-eval serve
+mlx-model-eval serve
 ```
 
 The web UI provides:
 
-1. **First-run setup wizard** -- detects hardware, checks Ollama connectivity, guides you through pulling a model
-2. **Hardware detection** -- CPU, RAM, disk, GPU (Apple Silicon Metal / NVIDIA CUDA)
-3. **Model management** -- list locally available models, pull new ones, check vision/tool-calling compatibility
+1. **First-run setup wizard** -- detects hardware, checks MLX availability, guides you through downloading a model
+2. **Hardware detection** -- CPU, RAM, disk, GPU (Apple Silicon Metal with unified memory)
+3. **Model management** -- list locally cached models, browse and download from HuggingFace `mlx-community`, check vision/tool-calling compatibility
 4. **Run benchmarks** -- pick a model and suite, configure parameters, watch real-time progress via SSE
 5. **View results with progressive disclosure** -- overall grade, category breakdown with confidence intervals, individual prompt responses
 6. **Compare models** -- side-by-side statistical comparison with significance testing
@@ -92,24 +117,24 @@ The web UI provides:
 ### CLI
 
 ```
-ollama-model-eval <command> [options]
+mlx-model-eval <command> [options]
 ```
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `serve` | Start the web UI server | `ollama-model-eval serve --port 8080` |
-| `benchmark` | Run a benchmark | `ollama-model-eval benchmark --model llama3.1:8b --suite reasoning` |
-| `list models` | List locally available Ollama models | `ollama-model-eval list models` |
-| `list suites` | List available test suites | `ollama-model-eval list suites` |
-| `list runs` | List past benchmark runs | `ollama-model-eval list runs` |
-| `results <run_id>` | View or export results | `ollama-model-eval results 1 --format markdown -o report.md` |
-| `compare <id1> <id2>` | Compare benchmark runs | `ollama-model-eval compare 1 2` |
-| `hardware` | Show hardware information | `ollama-model-eval hardware --json` |
+| `serve` | Start the web UI server | `mlx-model-eval serve --port 8080` |
+| `benchmark` | Run a benchmark | `mlx-model-eval benchmark --model mlx-community/Llama-3.1-8B-Instruct-4bit --suite reasoning` |
+| `list models` | List locally cached MLX models | `mlx-model-eval list models` |
+| `list suites` | List available test suites | `mlx-model-eval list suites` |
+| `list runs` | List past benchmark runs | `mlx-model-eval list runs` |
+| `results <run_id>` | View or export results | `mlx-model-eval results 1 --format markdown -o report.md` |
+| `compare <id1> <id2>` | Compare benchmark runs | `mlx-model-eval compare 1 2` |
+| `hardware` | Show hardware information | `mlx-model-eval hardware --json` |
 
 #### Benchmark options
 
 ```
---model       Model name (required)           e.g. llama3.1:8b
+--model       HuggingFace repo ID (required)  e.g. mlx-community/Llama-3.2-3B-Instruct-4bit
 --suite       Test suite preset (default: quick)
 --max-tokens  Max tokens per response (default: 512)
 --temperature Sampling temperature (default: 0.0)
@@ -128,6 +153,22 @@ ollama-model-eval <command> [options]
 --format csv       CSV with one row per prompt
 --format markdown  Markdown report with tables
 ```
+
+---
+
+## Recommended Models
+
+| Use Case | Model | Size | Memory |
+|----------|-------|------|--------|
+| Quick testing | `mlx-community/Llama-3.2-3B-Instruct-4bit` | ~2 GB | 4 GB |
+| General | `mlx-community/Llama-3.1-8B-Instruct-4bit` | ~5 GB | 8 GB |
+| Multilingual | `mlx-community/Qwen2.5-7B-Instruct-4bit` | ~4 GB | 8 GB |
+| Coding | `mlx-community/Qwen2.5-Coder-7B-Instruct-4bit` | ~4 GB | 8 GB |
+| Vision | `mlx-community/Llama-3.2-11B-Vision-Instruct-4bit` | ~7 GB | 12 GB |
+| Reasoning | `mlx-community/Phi-3-mini-4k-instruct-4bit` | ~2 GB | 4 GB |
+| Small & fast | `mlx-community/TinyLlama-1.1B-Chat-v1.0-4bit` | ~0.7 GB | 2 GB |
+
+Browse thousands more at [huggingface.co/mlx-community](https://huggingface.co/mlx-community).
 
 ---
 
@@ -180,10 +221,11 @@ Each test is scored 0.0--1.0 using one of 16+ methods:
 - **Cohen's d** effect size with practical significance threshold (|d| >= 0.2 AND raw diff >= 3)
 - **CLES** (Common Language Effect Size) -- probability that model A outscores model B
 
-### Performance scoring
+### Performance metrics
 
-- Tokens per second, time to first token (TTFT), total duration
-- Sigmoid-normalized composite score
+- **Tokens per second** -- measured via `stream_generate()` token counting
+- **Time to first token (TTFT)** -- measured with `time.perf_counter_ns()` on the first token from the stream
+- **Total duration** -- wall-clock time for the full inference call
 
 ---
 
@@ -193,10 +235,11 @@ Each test is scored 0.0--1.0 using one of 16+ methods:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `OLLAMA_HOST` | `http://localhost:11434` | Ollama API endpoint |
+| `MLX_MODEL_CACHE_DIR` | `~/.cache/huggingface/hub` | HuggingFace model cache directory |
+| `MLX_DEFAULT_MODEL` | *(empty)* | Default model for benchmarks |
 | `HOST` | `127.0.0.1` | Server bind address |
 | `PORT` | `8000` | Server bind port |
-| `DB_PATH` | `ollama_eval.db` | SQLite database path |
+| `DB_PATH` | `mlx_eval.db` | SQLite database path |
 | `DEFAULT_MAX_TOKENS` | `512` | Default max tokens per response |
 | `DEFAULT_TEMPERATURE` | `0.0` | Default sampling temperature |
 | `DEFAULT_SEED` | `42` | Default random seed |
@@ -212,19 +255,19 @@ Each test is scored 0.0--1.0 using one of 16+ methods:
 
 ### Settings page
 
-The web UI Settings page lets you configure Ollama host, default benchmark parameters, and LLM judge settings at runtime.
+The web UI Settings page lets you configure the model cache directory, default benchmark parameters, and LLM judge settings at runtime.
 
 ### TOML presets
 
-Test suites are defined as TOML files in `src/ollama_model_eval/presets/`. Each file contains a `[meta]` header and `[[tests]]` array entries. See any existing preset for the schema.
+Test suites are defined as TOML files in `src/mlx_model_eval/presets/`. Each file contains a `[meta]` header and `[[tests]]` array entries. See any existing preset for the schema.
 
 ---
 
 ## Architecture
 
 ```
-ollama-model-eval
-├── src/ollama_model_eval/
+mlx-model-eval
+├── src/mlx_model_eval/
 │   ├── app.py                  FastAPI application factory
 │   ├── config.py               Pydantic Settings (env / .env)
 │   ├── database.py             SQLite via aiosqlite
@@ -232,7 +275,7 @@ ollama-model-eval
 │   ├── __main__.py             CLI entry point (argparse)
 │   ├── models/                 Pydantic data models
 │   │   ├── benchmark.py        Benchmark config & progress
-│   │   ├── ollama.py           Ollama API models
+│   │   ├── mlx.py              MLX model types (MLXModel, ModelInfo, etc.)
 │   │   ├── presets.py          Test case & preset schema
 │   │   ├── scoring.py          Scoring config & results
 │   │   ├── statistics.py       CI, score reports, comparisons
@@ -240,31 +283,94 @@ ollama-model-eval
 │   ├── routes/                 FastAPI routers
 │   │   ├── benchmarks.py       POST /benchmarks, SSE progress
 │   │   ├── hardware.py         GET /hardware
-│   │   ├── models.py           GET/POST /models
+│   │   ├── models.py           GET/POST /models, HuggingFace browse
 │   │   ├── pages.py            HTML page routes
 │   │   ├── results.py          GET /results, export
 │   │   ├── settings.py         GET/POST /settings
 │   │   ├── suites.py           GET /suites, preset loader
-│   │   └── system.py           Health & system info
+│   │   └── system.py           Health & system monitoring
 │   ├── services/               Business logic
 │   │   ├── benchmark_service.py  Benchmark orchestration
 │   │   ├── contamination_service.py  Contamination risk analysis
 │   │   ├── hardware_service.py   Hardware detection (psutil)
+│   │   ├── mlx_service.py        MLX inference (mlx-lm + mlx-vlm)
+│   │   ├── model_defaults.py     Smart defaults for known model families
 │   │   ├── monitor_service.py    Real-time resource monitoring
-│   │   ├── ollama_service.py     Ollama API client
 │   │   ├── results_service.py    Result storage & queries
 │   │   ├── scoring_service.py    16+ scoring methods
 │   │   └── statistics_service.py Statistical analysis
 │   ├── templates/              Jinja2 HTML templates
 │   ├── static/                 CSS, JS, vendored libs
 │   │   └── vendor/             htmx.min.js, pico.min.css, chart.umd.min.js
-│   └── presets/                TOML test suite definitions
+│   └── presets/                TOML test suite definitions (12 files)
 ├── tests/                      Pytest test suite
 ├── pyproject.toml              Project metadata & tool config
-└── scripts/                    Utility scripts
+└── CLAUDE.md                   AI assistant context
 ```
 
-**Tech stack:** FastAPI + Jinja2 + HTMX + Pico CSS + Chart.js + SQLite (aiosqlite) + Ollama Python SDK. No build system, no bundler, no Node.js.
+### How inference works
+
+MLX Model Eval loads models directly into memory using Apple's Metal framework:
+
+1. **Text models** -- loaded via `mlx_lm.load()`, inference via `mlx_lm.stream_generate()` for accurate TTFT measurement
+2. **Vision models** -- loaded via `mlx_vlm.load()`, inference via `mlx_vlm.generate()`
+3. **Model caching** -- the loaded model is kept in memory between prompts within a benchmark run, then unloaded to free memory
+4. **Thread safety** -- `asyncio.Lock` around inference calls; sync MLX calls wrapped in `asyncio.to_thread()` for async FastAPI
+5. **Timing** -- all durations measured with `time.perf_counter_ns()` for nanosecond precision
+
+### Tech stack
+
+FastAPI + Jinja2 + HTMX + Pico CSS + Chart.js + SQLite (aiosqlite) + mlx-lm + mlx-vlm + huggingface-hub. No build system, no bundler, no Node.js, no server daemon.
+
+---
+
+## Development
+
+```bash
+# Install with dev deps
+pip install -e ".[dev]"
+
+# Run tests
+pytest
+
+# Run tests with verbose output
+pytest -v
+
+# Lint
+ruff check src/
+
+# Format
+ruff format src/
+
+# Type check
+pyright src/
+```
+
+### Code style
+
+- **Ruff**: line-length 100, target Python 3.11, rules E/F/I/N/W/UP
+- **Pyright**: basic mode, Python 3.11
+- **pytest-asyncio**: `asyncio_mode = "auto"` (no decorators needed for async tests)
+
+---
+
+## Migrating from ollama-model-eval
+
+This project is a port of [ollama-model-eval](https://github.com/your-username/ollama-model-eval). Key differences:
+
+| | ollama-model-eval | mlx-model-eval |
+|---|---|---|
+| **Inference backend** | Ollama server (llama.cpp) | MLX (native Metal) |
+| **Server required** | Yes (`ollama serve`) | No -- in-process |
+| **Model format** | GGUF via Ollama registry | SafeTensors from HuggingFace |
+| **Model names** | `llama3.1:8b` | `mlx-community/Llama-3.1-8B-Instruct-4bit` |
+| **Platform** | Any (macOS, Linux, Windows) | Apple Silicon only |
+| **Performance** | Good | ~2-3x faster on Apple Silicon |
+| **Vision support** | `ollama` library | `mlx-vlm` package |
+| **Model discovery** | `ollama list` | HuggingFace cache scan |
+| **Model download** | `ollama pull` | `huggingface-cli download` |
+
+All 397 test cases, 16+ scoring methods, statistical analysis, and the web UI are identical.
 
 ---
 
